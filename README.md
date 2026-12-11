@@ -1,0 +1,29 @@
+# Piece Picker 🎲♞
+
+A tiny, phone-friendly web app for playing "random piece" chess with kids: tap **SPIN!** and it picks which piece you have to move.
+
+**Play it:** https://soney.github.io/random-chess/
+
+## Features
+
+- Big spin button with a slot-machine reel, confetti, sound effects, and a spoken announcement ("Knight!")
+- Separate White and Black piece trays: tap **−** when a piece is captured (or **+** for a promotion), and captured pieces won't come up anymore
+- Two ways to pick: **each kind equal** (Queen as likely as Pawn) or **each piece equal** (8 Pawns means lots of Pawns)
+- Recent picks, a kid-friendly hint about how each piece moves, and everything is remembered on your phone between visits
+- Add it to your home screen for a full-screen, app-like experience
+
+Tip: on iPhone, sounds won't play while the ring/silent switch is set to silent.
+
+## Development
+
+It's plain HTML, CSS, and JavaScript with no build step. Open `index.html` or run a local server:
+
+```sh
+python3 -m http.server
+```
+
+Deployed with GitHub Pages from the `main` branch.
+
+## Credits
+
+Chess piece images are the "cburnett" set by Colin M.L. Burnett, licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) (as distributed by [lichess](https://github.com/lichess-org/lila)).

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Piece Picker</title>
+  <meta name="description" content="Spin to pick a random chess piece to move. Made for playing chess with kids.">
+  <meta name="theme-color" content="#6c4ef5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Piece Picker">
+  <link rel="icon" type="image/svg+xml" href="pieces/wN.svg">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <main class="app">
+    <header class="topbar">
+      <h1><img src="pieces/wN.svg" alt="" class="logo"> Piece Picker</h1>
+      <div class="toggles">
+        <button id="soundBtn" class="icon-btn" aria-pressed="true" title="Sound effects">🔊</button>
+        <button id="voiceBtn" class="icon-btn" aria-pressed="true" title="Say the piece name">🗣️</button>
+      </div>
+    </header>
+
+    <div class="sides" role="tablist" aria-label="Which side is spinning">
+      <button class="side-tab" role="tab" data-side="w"><img src="pieces/wK.svg" alt=""> White</button>
+      <button class="side-tab" role="tab" data-side="b"><img src="pieces/bK.svg" alt=""> Black</button>
+    </div>
+
+    <section class="stage" id="stage" aria-live="polite">
+      <div class="burst" aria-hidden="true"></div>
+      <div class="disc">
+        <img id="stageImg" src="pieces/wN.svg" alt="">
+      </div>
+      <div class="result">
+        <div id="stageName" class="name">Ready?</div>
+        <div id="stageHint" class="hint">Tap SPIN to pick a piece!</div>
+      </div>
+    </section>
+
+    <button id="spinBtn" class="spin-btn">
+      <span class="spin-label">SPIN!</span>
+    </button>
+
+    <div id="history" class="history" aria-label="Recent picks"></div>
+
+    <section class="tray">
+      <div class="tray-head">
+        <h2>My pieces</h2>
+        <span class="tray-sub">Tap − when a piece gets captured</span>
+      </div>
+      <div id="grid" class="grid"></div>
+    </section>
+
+    <section class="settings">
+      <div class="setting">
+        <div class="setting-label">How to pick</div>
+        <div class="seg" role="radiogroup" aria-label="How to pick">
+          <button data-mode="type" role="radio">Each kind equal</button>
+          <button data-mode="piece" role="radio">Each piece equal</button>
+        </div>
+        <p class="setting-note" id="modeNote"></p>
+      </div>
+      <button id="resetBtn" class="reset-btn">↺ New game (reset both sides)</button>
+    </section>
+
+    <footer>
+      Piece art by Colin M.L. Burnett (CC BY-SA 3.0).
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,334 @@
+(() => {
+  "use strict";
+
+  // ---------- piece data ----------
+  const TYPES = ["K", "Q", "R", "B", "N", "P"];
+  const INFO = {
+    K: { name: "King",   color: "#e0a100", hint: "One step any way. Keep him safe!",           max: 1 },
+    Q: { name: "Queen",  color: "#d63fa0", hint: "Zooms any direction, as far as she likes!",  max: 9 },
+    R: { name: "Rook",   color: "#e5533d", hint: "Rolls straight: up, down, or side to side.", max: 10 },
+    B: { name: "Bishop", color: "#1fa36a", hint: "Slides along the diagonals.",                 max: 10 },
+    N: { name: "Knight", color: "#2f7de1", hint: "Hops in an L, and can jump over pieces!",     max: 10 },
+    P: { name: "Pawn",   color: "#f07a1a", hint: "Marches forward (two steps on its first move).", max: 8 },
+  };
+  const START = { K: 1, Q: 1, R: 2, B: 2, N: 2, P: 8 };
+  const img = (side, t) => `pieces/${side}${t}.svg`;
+
+  // preload images so the reel never flickers
+  for (const s of ["w", "b"]) for (const t of TYPES) { const i = new Image(); i.src = img(s, t); }
+
+  // ---------- state ----------
+  const STORE_KEY = "piece-picker-v1";
+  const defaults = () => ({
+    side: "w",
+    counts: { w: { ...START }, b: { ...START } },
+    mode: "type",
+    sound: true,
+    voice: true,
+    history: { w: [], b: [] },
+  });
+  let state = defaults();
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (saved && saved.counts) state = { ...defaults(), ...saved };
+  } catch (_) { /* storage unavailable, use defaults */ }
+  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {} };
+
+  // ---------- elements ----------
+  const $ = (s) => document.querySelector(s);
+  const stage = $("#stage"), stageImg = $("#stageImg"), stageName = $("#stageName"), stageHint = $("#stageHint");
+  const spinBtn = $("#spinBtn"), grid = $("#grid"), historyEl = $("#history");
+  const soundBtn = $("#soundBtn"), voiceBtn = $("#voiceBtn"), modeNote = $("#modeNote");
+
+  // ---------- audio (synthesized, no files) ----------
+  let ctx = null;
+  function audio() {
+    if (!state.sound) return null;
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+  function tone(freq, start, dur, { type = "triangle", vol = 0.18, slide = 0 } = {}) {
+    const a = audio(); if (!a) return;
+    const t0 = a.currentTime + start;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(a.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  const sfx = {
+    tick(p) { tone(500 + p * 700, 0, 0.06, { type: "square", vol: 0.07 }); },
+    win() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((f, i) => tone(f, i * 0.09, 0.25, { vol: 0.2 }));
+      tone(1046.5, 0.36, 0.6, { vol: 0.16 });
+      tone(1318.5, 0.36, 0.6, { vol: 0.1 });
+      for (let i = 0; i < 6; i++) tone(1800 + Math.random() * 1600, 0.45 + i * 0.06, 0.12, { type: "sine", vol: 0.05 });
+    },
+    up() { tone(440, 0, 0.12, { slide: 1.6, vol: 0.14 }); },
+    down() { tone(520, 0, 0.18, { slide: 0.5, vol: 0.14 }); },
+    nope() { tone(220, 0, 0.15, { type: "sawtooth", vol: 0.06 }); tone(180, 0.12, 0.2, { type: "sawtooth", vol: 0.06 }); },
+    click() { tone(900, 0, 0.04, { type: "sine", vol: 0.08 }); },
+  };
+  function say(text) {
+    if (!state.voice || !("speechSynthesis" in window)) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.0; u.pitch = 1.3;
+      speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+  const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (_) {} };
+
+  // ---------- confetti ----------
+  const cv = $("#confetti"), cx = cv.getContext("2d");
+  let parts = [], raf = 0;
+  function sizeCanvas() {
+    const d = window.devicePixelRatio || 1;
+    cv.width = innerWidth * d; cv.height = innerHeight * d;
+    cx.setTransform(d, 0, 0, d, 0, 0);
+  }
+  addEventListener("resize", sizeCanvas); sizeCanvas();
+  function confetti(color) {
+    const r = stage.querySelector(".disc").getBoundingClientRect();
+    const ox = r.left + r.width / 2, oy = r.top + r.height / 2;
+    const colors = [color, "#ffcf3d", "#6c4ef5", "#ff4f8b", "#2fc3a1", "#ffffff"];
+    const n = matchMedia("(prefers-reduced-motion: reduce)").matches ? 30 : 140;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = 4 + Math.random() * 9;
+      parts.push({
+        x: ox, y: oy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 5,
+        w: 6 + Math.random() * 7, h: 4 + Math.random() * 6,
+        rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
+        c: colors[(Math.random() * colors.length) | 0], life: 0,
+        star: Math.random() < 0.15,
+      });
+    }
+    if (!raf) raf = requestAnimationFrame(tickConfetti);
+  }
+  function star(x, y, r) {
+    cx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r;
+      cx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    cx.closePath(); cx.fill();
+  }
+  function tickConfetti() {
+    cx.clearRect(0, 0, innerWidth, innerHeight);
+    parts = parts.filter((p) => p.y < innerHeight + 40 && p.life < 260);
+    for (const p of parts) {
+      p.life++; p.vy += 0.22; p.vx *= 0.985; p.vy *= 0.985;
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot); cx.fillStyle = p.c;
+      if (p.star) star(0, 0, p.w * 0.9);
+      else cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.life * 0.15)) + 1);
+      cx.restore();
+    }
+    raf = parts.length ? requestAnimationFrame(tickConfetti) : 0;
+    if (!raf) cx.clearRect(0, 0, innerWidth, innerHeight);
+  }
+
+  // ---------- randomness ----------
+  function randInt(n) {
+    if (window.crypto && crypto.getRandomValues) {
+      const buf = new Uint32Array(1), lim = Math.floor(0x100000000 / n) * n;
+      do crypto.getRandomValues(buf); while (buf[0] >= lim);
+      return buf[0] % n;
+    }
+    return Math.floor(Math.random() * n);
+  }
+  function pool() {
+    const c = state.counts[state.side];
+    const out = [];
+    for (const t of TYPES) {
+      if (c[t] <= 0) continue;
+      if (state.mode === "piece") for (let i = 0; i < c[t]; i++) out.push(t);
+      else out.push(t);
+    }
+    return out;
+  }
+
+  // ---------- rendering ----------
+  function setStage(t, { name, hint } = {}) {
+    stageImg.src = img(state.side, t);
+    stageImg.alt = INFO[t].name;
+    stage.style.setProperty("--piece-color", INFO[t].color);
+    stageName.textContent = name ?? INFO[t].name;
+    stageHint.textContent = hint ?? INFO[t].hint;
+  }
+
+  function renderSides() {
+    document.querySelectorAll(".side-tab").forEach((b) =>
+      b.setAttribute("aria-selected", String(b.dataset.side === state.side)));
+  }
+
+  function renderGrid() {
+    const c = state.counts[state.side];
+    grid.innerHTML = "";
+    for (const t of TYPES) {
+      const card = document.createElement("div");
+      card.className = "pc" + (c[t] <= 0 ? " empty" : "");
+      card.dataset.type = t;
+      card.style.setProperty("--c", INFO[t].color);
+      card.innerHTML = `
+        <span class="count">${c[t]}</span>
+        <img src="${img(state.side, t)}" alt="">
+        <div class="pc-name">${INFO[t].name}</div>
+        <div class="steppers">
+          <button data-d="-1" aria-label="Remove a ${INFO[t].name}" ${c[t] <= (t === "K" ? 1 : 0) ? "disabled" : ""}>−</button>
+          <button data-d="1" aria-label="Add a ${INFO[t].name}" ${c[t] >= INFO[t].max ? "disabled" : ""}>+</button>
+        </div>`;
+      grid.appendChild(card);
+    }
+  }
+
+  function renderHistory() {
+    historyEl.innerHTML = "";
+    for (const t of state.history[state.side].slice(0, 6)) {
+      const i = document.createElement("img");
+      i.src = img(state.side, t); i.alt = INFO[t].name; i.title = INFO[t].name;
+      historyEl.appendChild(i);
+    }
+  }
+
+  function renderSettings() {
+    document.querySelectorAll(".seg button").forEach((b) =>
+      b.setAttribute("aria-checked", String(b.dataset.mode === state.mode)));
+    modeNote.textContent = state.mode === "type"
+      ? "Every kind of piece you still have gets the same chance, so a lone Queen is just as likely as your Pawns."
+      : "Every single piece gets a ticket, so with 8 Pawns you'll roll a Pawn a lot more often.";
+    soundBtn.setAttribute("aria-pressed", String(state.sound));
+    voiceBtn.setAttribute("aria-pressed", String(state.voice));
+    soundBtn.textContent = state.sound ? "🔊" : "🔇";
+  }
+
+  function renderIdle() {
+    stage.classList.remove("won", "spinning");
+    const last = state.history[state.side][0];
+    if (last) setStage(last, { hint: "Last pick. Tap SPIN for a new one!" });
+    else setStage("N", { name: "Ready?", hint: "Tap SPIN to pick a piece!" });
+  }
+
+  function renderAll() { renderSides(); renderGrid(); renderHistory(); renderSettings(); }
+
+  // ---------- spin ----------
+  let spinning = false;
+  async function spin() {
+    if (spinning) return;
+    const p = pool();
+    if (!p.length) { sfx.nope(); return; }
+    spinning = true;
+    spinBtn.disabled = true;
+    audio(); // unlock audio inside the tap (iOS)
+    try { speechSynthesis && speechSynthesis.cancel(); } catch (_) {}
+
+    const final = p[randInt(p.length)];
+    const distinct = [...new Set(p)];
+    const steps = 22 + randInt(6);
+    stage.classList.remove("won");
+    stage.classList.add("spinning");
+    stageHint.textContent = "Spinning…";
+
+    let prev = null;
+    for (let i = 0; i < steps; i++) {
+      const progress = i / (steps - 1);
+      let t;
+      if (i === steps - 1) t = final;
+      else {
+        const choices = distinct.length > 1 ? distinct.filter((x) => x !== prev) : distinct;
+        t = choices[randInt(choices.length)];
+        // don't show the final piece right before landing on it
+        if (i === steps - 2 && distinct.length > 2 && t === final) t = choices.find((x) => x !== final);
+      }
+      prev = t;
+      stageImg.src = img(state.side, t);
+      stage.style.setProperty("--piece-color", INFO[t].color);
+      stageName.textContent = INFO[t].name;
+      stageImg.style.animation = "none"; void stageImg.offsetWidth; stageImg.style.animation = "";
+      sfx.tick(progress);
+      if (i % 3 === 0) buzz(8);
+      // ease-out: fast at first, slowing down at the end
+      await new Promise((r) => setTimeout(r, 45 + Math.pow(progress, 2.6) * 380));
+    }
+
+    stage.classList.remove("spinning");
+    void stage.offsetWidth;
+    stage.classList.add("won");
+    setStage(final);
+    sfx.win();
+    buzz([30, 40, 60]);
+    confetti(INFO[final].color);
+    setTimeout(() => say(INFO[final].name + "!"), 350);
+
+    const card = grid.querySelector(`.pc[data-type="${final}"]`);
+    if (card) { card.classList.remove("picked"); void card.offsetWidth; card.classList.add("picked"); }
+
+    state.history[state.side].unshift(final);
+    state.history[state.side].length = Math.min(state.history[state.side].length, 10);
+    save();
+    renderHistory();
+
+    spinning = false;
+    spinBtn.disabled = false;
+  }
+
+  // ---------- events ----------
+  spinBtn.addEventListener("click", spin);
+
+  grid.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-d]");
+    if (!btn) return;
+    const t = btn.closest(".pc").dataset.type;
+    const d = Number(btn.dataset.d);
+    const c = state.counts[state.side];
+    const min = t === "K" ? 1 : 0;
+    const next = Math.max(min, Math.min(INFO[t].max, c[t] + d));
+    if (next === c[t]) return;
+    c[t] = next;
+    d > 0 ? sfx.up() : sfx.down();
+    buzz(10);
+    save();
+    renderGrid();
+    const card = grid.querySelector(`.pc[data-type="${t}"]`);
+    card && card.classList.add("bump");
+  });
+
+  document.querySelectorAll(".side-tab").forEach((b) => b.addEventListener("click", () => {
+    if (spinning || state.side === b.dataset.side) return;
+    state.side = b.dataset.side;
+    sfx.click();
+    save(); renderAll(); renderIdle();
+  }));
+
+  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+    state.mode = b.dataset.mode; sfx.click(); save(); renderSettings();
+  }));
+
+  soundBtn.addEventListener("click", () => { state.sound = !state.sound; save(); renderSettings(); sfx.click(); });
+  voiceBtn.addEventListener("click", () => {
+    state.voice = !state.voice; save(); renderSettings(); sfx.click();
+    if (state.voice) say("Hello!");
+  });
+
+  $("#resetBtn").addEventListener("click", () => {
+    if (spinning) return;
+    if (!confirm("Start a new game? This puts all pieces back for both sides.")) return;
+    state.counts = { w: { ...START }, b: { ...START } };
+    state.history = { w: [], b: [] };
+    save(); sfx.up(); renderAll(); renderIdle();
+  });
+
+  renderAll();
+  renderIdle();
+})();
