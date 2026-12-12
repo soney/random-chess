@@ -15,9 +15,22 @@
   const img = (side, t) => `pieces/${side}${t}.svg`;
 
   // preload images so the reel never flickers
-  // (also used to draw piece-shaped confetti)
-  const IMGS = {};
-  for (const s of ["w", "b"]) for (const t of TYPES) { const i = new Image(); i.src = img(s, t); IMGS[s + t] = i; }
+  for (const s of ["w", "b"]) for (const t of TYPES) { const i = new Image(); i.src = img(s, t); }
+
+  // Confetti is made of the picked piece in lots of colors: take the white
+  // piece's artwork and repaint its body, keeping the black outline.
+  const CONFETTI_COLORS = ["#ff4f8b", "#ffcf3d", "#6c4ef5", "#2fc3a1", "#2f7de1", "#f07a1a", "#e5533d", "#a855f7"];
+  const TINTED = {}; // type -> [Image per color]
+  for (const t of TYPES) {
+    TINTED[t] = [];
+    fetch(img("w", t)).then((r) => r.text()).then((svg) => {
+      TINTED[t] = CONFETTI_COLORS.map((c) => {
+        const i = new Image();
+        i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replaceAll('fill="#fff"', `fill="${c}"`));
+        return i;
+      });
+    }).catch(() => {});
+  }
 
   // ---------- state ----------
   const STORE_KEY = "piece-picker-v1";
@@ -106,40 +119,20 @@
     cx.setTransform(d, 0, 0, d, 0, 0);
   }
   addEventListener("resize", sizeCanvas); sizeCanvas();
-  function confetti(color, pieceImg) {
+  function confetti(type) {
     const r = stage.querySelector(".disc").getBoundingClientRect();
     const ox = r.left + r.width / 2, oy = r.top + r.height / 2;
-    const colors = [color, "#ffcf3d", "#6c4ef5", "#ff4f8b", "#2fc3a1", "#ffffff"];
-    const n = matchMedia("(prefers-reduced-motion: reduce)").matches ? 30 : 140;
+    const imgs = TINTED[type].length ? TINTED[type] : [stageImg];
+    const n = matchMedia("(prefers-reduced-motion: reduce)").matches ? 14 : 70;
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2, s = 4 + Math.random() * 9;
-      parts.push({
-        x: ox, y: oy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 5,
-        w: 6 + Math.random() * 7, h: 4 + Math.random() * 6,
-        rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
-        c: colors[(Math.random() * colors.length) | 0], life: 0,
-        star: Math.random() < 0.15,
-      });
-    }
-    // a shower of the picked piece itself
-    const nPieces = n < 50 ? 8 : 26;
-    for (let i = 0; i < nPieces && pieceImg; i++) {
-      const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 8;
+      const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 9;
       parts.push({
         x: ox, y: oy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 6,
-        w: 26 + Math.random() * 18, rot: (Math.random() - 0.5) * 1.2, vr: (Math.random() - 0.5) * 0.18,
-        life: 0, img: pieceImg,
+        w: 22 + Math.random() * 22, rot: (Math.random() - 0.5) * 1.2, vr: (Math.random() - 0.5) * 0.2,
+        life: 0, img: imgs[(Math.random() * imgs.length) | 0],
       });
     }
     if (!raf) raf = requestAnimationFrame(tickConfetti);
-  }
-  function star(x, y, r) {
-    cx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r;
-      cx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-    }
-    cx.closePath(); cx.fill();
   }
   function tickConfetti() {
     cx.clearRect(0, 0, innerWidth, innerHeight);
@@ -147,10 +140,9 @@
     for (const p of parts) {
       p.life++; p.vy += 0.22; p.vx *= 0.985; p.vy *= 0.985;
       p.x += p.vx; p.y += p.vy; p.rot += p.vr;
-      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot); cx.fillStyle = p.c;
-      if (p.img) { if (p.img.complete) cx.drawImage(p.img, -p.w / 2, -p.w / 2, p.w, p.w); }
-      else if (p.star) star(0, 0, p.w * 0.9);
-      else cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.life * 0.15)) + 1);
+      if (!p.img.complete) continue;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot);
+      cx.drawImage(p.img, -p.w / 2, -p.w / 2, p.w, p.w);
       cx.restore();
     }
     raf = parts.length ? requestAnimationFrame(tickConfetti) : 0;
@@ -302,7 +294,7 @@
     setStage(final);
     sfx.win();
     buzz([30, 40, 60]);
-    confetti(INFO[final].color, IMGS[state.side + final]);
+    confetti(final);
     setTimeout(() => say(INFO[final].name + "!"), 350);
 
     const card = grid.querySelector(`.pc[data-type="${final}"]`);
