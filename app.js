@@ -213,6 +213,7 @@
   function renderSides() {
     document.querySelectorAll(".side-tab").forEach((b) =>
       b.setAttribute("aria-pressed", String(b.dataset.side === state.side)));
+    document.querySelector(".sides").dataset.side = state.side;
   }
 
   function renderGrid() {
