@@ -456,6 +456,7 @@
   let spinning = false;
   let anim = null;      // { from, to, start, dur } for the running spin
   let rushNow = false;  // quick spin requested: skip the wheel's opening too
+  let afterSpin = () => {}; // set by the screen-fitting code below
   const easeOutSpin = (t) => 1 - Math.pow(1 - t, 2.8);
 
   function hurry() {
@@ -557,6 +558,7 @@
 
     spinning = false;
     spinBtn.classList.remove("busy", "rush");
+    afterSpin();
   }
 
   // ---------- events ----------
@@ -659,6 +661,50 @@
     addEventListener("appinstalled", () => { hide(); link.hidden = true; });
 
     if (isIOS && !dismissed) show();
+  })();
+
+  // ---------- fit the screen: SPIN always visible without scrolling ----------
+  // Safari's toolbars cover part of the screen (on newer iPhones the bottom
+  // bar floats over the page), so measure what's really visible and size the
+  // wheel to leave SPIN in view with room to spare. Only refit when the width
+  // changes or the visible area shrinks, so the wheel doesn't jump around
+  // while Safari's bars collapse and expand during scrolling.
+  (() => {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    // room kept free below SPIN: the floating Safari toolbar / home indicator
+    const reserve = () => {
+      const probe = document.createElement("div");
+      probe.style.cssText = "position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px);visibility:hidden";
+      document.body.appendChild(probe);
+      const safe = probe.getBoundingClientRect().height;
+      probe.remove();
+      return safe + (isIOS && !standalone ? 64 : 14);
+    };
+    let lastW = 0, lastH = Infinity, pending = false;
+    function fit(force) {
+      if (spinning) { pending = true; return; }
+      const vw = document.documentElement.clientWidth;
+      const vh = Math.min(window.visualViewport ? window.visualViewport.height : innerHeight, innerHeight);
+      if (!force && vw === lastW && vh >= lastH) return;
+      lastW = vw; lastH = vh;
+      const maxW = Math.min(vw * 0.76, 300), minW = 130;
+      const cur = wrap.getBoundingClientRect().width;
+      const btn = spinBtn.getBoundingClientRect();
+      const spinBottom = btn.bottom + scrollY + 8; // + the button's 3D edge
+      const over = spinBottom + reserve() - vh;
+      const size = Math.round(Math.max(minW, Math.min(maxW, cur - over)));
+      wrap.style.width = size + "px";
+    }
+    const refit = () => requestAnimationFrame(() => fit(false));
+    addEventListener("resize", refit);
+    window.visualViewport && visualViewport.addEventListener("resize", refit);
+    addEventListener("orientationchange", () => setTimeout(() => fit(true), 300));
+    afterSpin = () => { if (pending) { pending = false; fit(true); } };
+    // fit now, and again once the rounded font has loaded (it changes heights)
+    requestAnimationFrame(() => fit(true));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fit(true));
   })();
 
   renderAll();

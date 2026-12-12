@@ -79,6 +79,10 @@ body {
   background-position: 0 0, 32px 32px;
   min-height: 100vh;
   -webkit-tap-highlight-color: transparent;
+  /* no text selection or long-press callouts anywhere */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   overflow-x: hidden;
   overflow-x: clip;
   overscroll-behavior-x: none;
@@ -96,7 +100,7 @@ button {
   user-select: none;
 }
 
-img { -webkit-user-drag: none; user-select: none; }
+img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 #confetti {
   position: fixed;
