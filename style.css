@@ -16,7 +16,7 @@
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 
 body {
   margin: 0;
@@ -271,84 +271,54 @@ img { -webkit-user-drag: none; user-select: none; }
 .pc {
   --c: var(--brand);
   position: relative;
-  border: 2px solid color-mix(in srgb, var(--c) 35%, #fff);
-  background: color-mix(in srgb, var(--c) 9%, #fff);
+  border: 3px solid var(--c);
+  background: color-mix(in srgb, var(--c) 12%, #fff);
   border-radius: 18px;
-  padding: 8px 6px 8px;
+  padding: 10px 4px 8px;
+  min-height: 108px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  transition: opacity .25s, filter .25s, transform .2s;
+  justify-content: center;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 45%, #2b2150);
+  transition: background .2s, border-color .2s, box-shadow .2s, transform .1s;
 }
-.pc.empty { opacity: .45; filter: grayscale(1); }
-.pc.picked { animation: picked 1s ease-out; }
-@keyframes picked {
-  0% { transform: scale(1); box-shadow: 0 0 0 0 var(--c); }
-  30% { transform: scale(1.08); box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 40%, transparent); }
-  100% { transform: scale(1); box-shadow: 0 0 0 14px transparent; }
-}
-.pc.bump img { animation: bump .3s ease-out; }
-@keyframes bump { 40% { transform: scale(1.2) rotate(-6deg); } }
-.pc img { width: 56px; height: 56px; }
-.pc .pc-name { font-weight: 600; font-size: 1rem; margin-top: -2px; }
-.pc .count {
+.pc:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--c) 45%, #2b2150); }
+.pc img { width: 60px; height: 60px; transition: filter .2s, opacity .2s, transform .2s; }
+.pc .pc-name { font-weight: 600; font-size: 1.05rem; margin-top: 2px; }
+.pc .mark {
   position: absolute;
   top: 6px; right: 6px;
-  min-width: 28px; height: 28px;
-  padding: 0 6px;
-  border-radius: 999px;
+  width: 26px; height: 26px;
+  border-radius: 50%;
   background: var(--c);
   color: #fff;
   font-weight: 700;
-  font-size: 1rem;
+  font-size: .95rem;
   display: grid; place-items: center;
 }
-.pc .steppers { display: flex; gap: 6px; margin-top: 6px; width: 100%; }
-.pc .steppers button {
-  flex: 1 1 0;
-  min-width: 0;
-  height: 44px;
-  border-radius: 12px;
-  border: 2px solid color-mix(in srgb, var(--c) 40%, #fff);
-  background: #fff;
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--c);
-  display: grid; place-items: center;
+.pc.locked .mark { background: transparent; font-size: .85rem; }
+.pc.off {
+  border-color: #d8d2c6;
+  border-style: dashed;
+  background: #f4f1ea;
+  box-shadow: none;
 }
-.pc .steppers button:active { transform: translateY(2px); }
-.pc .steppers button:disabled { opacity: .3; cursor: default; }
+.pc.off img { filter: grayscale(1); opacity: .3; transform: scale(.85) rotate(-12deg); }
+.pc.off .pc-name { color: #a59f93; text-decoration: line-through; text-decoration-thickness: 2px; }
+.pc.off .mark { background: #c9c2b4; }
+.pc.picked { animation: picked 1s ease-out; }
+@keyframes picked {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+.pc.bump img { animation: bump .3s ease-out; }
+@keyframes bump { 40% { transform: scale(1.2) rotate(-6deg); } }
 
-/* ---------- settings ---------- */
-.settings {
-  display: flex; flex-direction: column; gap: 12px;
-  background: var(--card);
-  border: 2px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 14px;
-}
-.setting-label { font-weight: 600; margin-bottom: 8px; }
-.seg {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  background: #f4eee2;
-  border-radius: 14px;
-  padding: 4px;
-}
-.seg button {
-  border: 0;
-  border-radius: 11px;
-  padding: 10px 6px;
-  background: transparent;
-  font-weight: 500;
-  color: var(--ink-soft);
-}
-.seg button[aria-checked="true"] { background: var(--brand); color: #fff; box-shadow: 0 3px 0 var(--brand-dark); }
-.setting-note { margin: 8px 2px 0; font-size: .92rem; color: var(--ink-soft); line-height: 1.35; }
 .reset-btn {
+  width: 100%;
+  margin-top: 14px;
   border: 2px dashed #d9cbb0;
   border-radius: 14px;
   background: transparent;

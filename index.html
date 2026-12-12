@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Piece Picker</title>
   <meta name="description" content="Spin to pick a random chess piece to move. Made for playing chess with kids.">
   <meta name="theme-color" content="#6c4ef5">
@@ -56,20 +56,9 @@
     <section class="tray">
       <div class="tray-head">
         <h2>My pieces</h2>
-        <span class="tray-sub">Tap − when a piece gets captured</span>
+        <span class="tray-sub">Tap a piece when they're all gone</span>
       </div>
       <div id="grid" class="grid"></div>
-    </section>
-
-    <section class="settings">
-      <div class="setting">
-        <div class="setting-label">How to pick</div>
-        <div class="seg" role="radiogroup" aria-label="How to pick">
-          <button data-mode="type" role="radio">Each kind equal</button>
-          <button data-mode="piece" role="radio">Each piece equal</button>
-        </div>
-        <p class="setting-note" id="modeNote"></p>
-      </div>
       <button id="resetBtn" class="reset-btn">↺ New game (reset both sides)</button>
     </section>
 

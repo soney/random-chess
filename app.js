@@ -4,14 +4,14 @@
   // ---------- piece data ----------
   const TYPES = ["K", "Q", "R", "B", "N", "P"];
   const INFO = {
-    K: { name: "King",   color: "#e0a100", hint: "One step any way. Keep him safe!",           max: 1 },
-    Q: { name: "Queen",  color: "#d63fa0", hint: "Zooms any direction, as far as she likes!",  max: 9 },
-    R: { name: "Rook",   color: "#e5533d", hint: "Rolls straight: up, down, or side to side.", max: 10 },
-    B: { name: "Bishop", color: "#1fa36a", hint: "Slides along the diagonals.",                 max: 10 },
-    N: { name: "Knight", color: "#2f7de1", hint: "Hops in an L, and can jump over pieces!",     max: 10 },
-    P: { name: "Pawn",   color: "#f07a1a", hint: "Marches forward (two steps on its first move).", max: 8 },
+    K: { name: "King",   color: "#e0a100", hint: "One step any way. Keep him safe!" },
+    Q: { name: "Queen",  color: "#d63fa0", hint: "Zooms any direction, as far as she likes!" },
+    R: { name: "Rook",   color: "#e5533d", hint: "Rolls straight: up, down, or side to side." },
+    B: { name: "Bishop", color: "#1fa36a", hint: "Slides along the diagonals." },
+    N: { name: "Knight", color: "#2f7de1", hint: "Hops in an L, and can jump over pieces!" },
+    P: { name: "Pawn",   color: "#f07a1a", hint: "Marches forward (two steps on its first move)." },
   };
-  const START = { K: 1, Q: 1, R: 2, B: 2, N: 2, P: 8 };
+  const ALL_IN = () => ({ K: true, Q: true, R: true, B: true, N: true, P: true });
   const img = (side, t) => `pieces/${side}${t}.svg`;
 
   // preload images so the reel never flickers
@@ -21,8 +21,7 @@
   const STORE_KEY = "piece-picker-v1";
   const defaults = () => ({
     side: "w",
-    counts: { w: { ...START }, b: { ...START } },
-    mode: "type",
+    have: { w: ALL_IN(), b: ALL_IN() },
     sound: true,
     voice: true,
     history: { w: [], b: [] },
@@ -30,7 +29,13 @@
   let state = defaults();
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-    if (saved && saved.counts) state = { ...defaults(), ...saved };
+    if (saved && saved.have) state = { ...defaults(), ...saved };
+    else if (saved && saved.counts) {
+      // older version stored piece counts: keep any kind with at least one left
+      const conv = (c) => Object.fromEntries(TYPES.map((t) => [t, t === "K" || (c?.[t] ?? 1) > 0]));
+      const { counts, mode, ...rest } = saved;
+      state = { ...defaults(), ...rest, have: { w: conv(counts.w), b: conv(counts.b) } };
+    }
   } catch (_) { /* storage unavailable, use defaults */ }
   const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {} };
 
@@ -38,7 +43,7 @@
   const $ = (s) => document.querySelector(s);
   const stage = $("#stage"), stageImg = $("#stageImg"), stageName = $("#stageName"), stageHint = $("#stageHint");
   const spinBtn = $("#spinBtn"), grid = $("#grid"), historyEl = $("#history");
-  const soundBtn = $("#soundBtn"), voiceBtn = $("#voiceBtn"), modeNote = $("#modeNote");
+  const soundBtn = $("#soundBtn"), voiceBtn = $("#voiceBtn");
 
   // ---------- audio (synthesized, no files) ----------
   let ctx = null;
@@ -149,14 +154,8 @@
     return Math.floor(Math.random() * n);
   }
   function pool() {
-    const c = state.counts[state.side];
-    const out = [];
-    for (const t of TYPES) {
-      if (c[t] <= 0) continue;
-      if (state.mode === "piece") for (let i = 0; i < c[t]; i++) out.push(t);
-      else out.push(t);
-    }
-    return out;
+    const h = state.have[state.side];
+    return TYPES.filter((t) => t === "K" || h[t]);
   }
 
   // ---------- rendering ----------
@@ -174,21 +173,21 @@
   }
 
   function renderGrid() {
-    const c = state.counts[state.side];
+    const h = state.have[state.side];
     grid.innerHTML = "";
     for (const t of TYPES) {
-      const card = document.createElement("div");
-      card.className = "pc" + (c[t] <= 0 ? " empty" : "");
+      const on = t === "K" || h[t];
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "pc" + (on ? "" : " off") + (t === "K" ? " locked" : "");
       card.dataset.type = t;
+      card.setAttribute("aria-pressed", String(on));
+      card.setAttribute("aria-label", `${INFO[t].name}: ${on ? "still in the game" : "all gone"}`);
       card.style.setProperty("--c", INFO[t].color);
       card.innerHTML = `
-        <span class="count">${c[t]}</span>
+        <span class="mark" aria-hidden="true">${t === "K" ? "🔒" : on ? "✓" : "✕"}</span>
         <img src="${img(state.side, t)}" alt="">
-        <div class="pc-name">${INFO[t].name}</div>
-        <div class="steppers">
-          <button data-d="-1" aria-label="Remove a ${INFO[t].name}" ${c[t] <= (t === "K" ? 1 : 0) ? "disabled" : ""}>−</button>
-          <button data-d="1" aria-label="Add a ${INFO[t].name}" ${c[t] >= INFO[t].max ? "disabled" : ""}>+</button>
-        </div>`;
+        <span class="pc-name">${INFO[t].name}</span>`;
       grid.appendChild(card);
     }
   }
@@ -203,11 +202,6 @@
   }
 
   function renderSettings() {
-    document.querySelectorAll(".seg button").forEach((b) =>
-      b.setAttribute("aria-checked", String(b.dataset.mode === state.mode)));
-    modeNote.textContent = state.mode === "type"
-      ? "Every kind of piece you still have gets the same chance, so a lone Queen is just as likely as your Pawns."
-      : "Every single piece gets a ticket, so with 8 Pawns you'll roll a Pawn a lot more often.";
     soundBtn.setAttribute("aria-pressed", String(state.sound));
     voiceBtn.setAttribute("aria-pressed", String(state.voice));
     soundBtn.textContent = state.sound ? "🔊" : "🔇";
@@ -302,16 +296,13 @@
   spinBtn.addEventListener("click", spin);
 
   grid.addEventListener("click", (e) => {
-    const btn = e.target.closest("button[data-d]");
-    if (!btn) return;
-    const t = btn.closest(".pc").dataset.type;
-    const d = Number(btn.dataset.d);
-    const c = state.counts[state.side];
-    const min = t === "K" ? 1 : 0;
-    const next = Math.max(min, Math.min(INFO[t].max, c[t] + d));
-    if (next === c[t]) return;
-    c[t] = next;
-    d > 0 ? sfx.up() : sfx.down();
+    const card0 = e.target.closest(".pc");
+    if (!card0 || spinning) return;
+    const t = card0.dataset.type;
+    if (t === "K") { sfx.nope(); card0.classList.remove("bump"); void card0.offsetWidth; card0.classList.add("bump"); return; }
+    const h = state.have[state.side];
+    h[t] = !h[t];
+    h[t] ? sfx.up() : sfx.down();
     buzz(10);
     save();
     renderGrid();
@@ -326,9 +317,6 @@
     save(); renderAll(); renderIdle();
   }));
 
-  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
-    state.mode = b.dataset.mode; sfx.click(); save(); renderSettings();
-  }));
 
   soundBtn.addEventListener("click", () => { state.sound = !state.sound; save(); renderSettings(); sfx.click(); });
   voiceBtn.addEventListener("click", () => {
@@ -339,10 +327,17 @@
   $("#resetBtn").addEventListener("click", () => {
     if (spinning) return;
     if (!confirm("Start a new game? This puts all pieces back for both sides.")) return;
-    state.counts = { w: { ...START }, b: { ...START } };
+    state.have = { w: ALL_IN(), b: ALL_IN() };
     state.history = { w: [], b: [] };
     save(); sfx.up(); renderAll(); renderIdle();
   });
+
+  // ---------- no zooming (iOS ignores user-scalable=no) ----------
+  for (const ev of ["gesturestart", "gesturechange", "gestureend"]) {
+    document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+  }
+  document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: false });
 
   renderAll();
   renderIdle();
