@@ -47,14 +47,14 @@
       <button class="side-tab" role="tab" data-side="b"><img src="pieces/bK.svg" alt=""> Black</button>
     </div>
 
-    <section class="stage" id="stage" aria-live="polite">
+    <section class="stage result" id="stage" aria-live="polite">
       <div class="burst" aria-hidden="true"></div>
       <div class="wheel-wrap">
         <div class="pointer" id="pointer" aria-hidden="true">
           <svg viewBox="0 0 34 42"><path d="M17 41 L3 10 A15 15 0 1 1 31 10 Z" fill="#ffcf3d" stroke="#2b2150" stroke-width="3" stroke-linejoin="round"/><circle cx="17" cy="13" r="5" fill="#fff"/></svg>
         </div>
         <div class="wheel" id="wheel" aria-hidden="true"><svg id="wheelSvg" viewBox="-100 -100 200 200"></svg></div>
-        <div class="hub"><img id="stageImg" src="pieces/wN.svg" alt=""></div>
+        <div class="hub" id="hub"><div class="hub-face"><img id="stageImg" src="pieces/wN.svg" alt=""></div></div>
       </div>
       <div class="result">
         <div id="stageName" class="name">Ready?</div>

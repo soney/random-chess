@@ -224,8 +224,6 @@ img { -webkit-user-drag: none; user-select: none; }
   transition: box-shadow .2s;
 }
 .wheel svg { display: block; width: 100%; height: 100%; }
-.wheel .seg.win .token { animation: tokenpulse .9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
-@keyframes tokenpulse { to { transform: scale(1.18); } }
 .pointer {
   position: absolute;
   left: 50%;
@@ -236,35 +234,55 @@ img { -webkit-user-drag: none; user-select: none; }
   z-index: 2;
   transform-origin: 50% 20%;
   filter: drop-shadow(0 3px 0 rgba(0,0,0,.25));
+  transition: translate .45s cubic-bezier(.3,1.6,.5,1) .12s, opacity .2s ease .12s;
 }
 .pointer svg { display: block; width: 100%; height: 100%; }
+.stage.result .pointer { translate: 0 -46px; opacity: 0; transition: translate .35s ease-in, opacity .25s ease; }
+.wheel-wrap::before { transition: opacity .3s ease .1s, transform .55s cubic-bezier(.3,1.25,.5,1) .05s; }
+.stage.result .wheel-wrap::before { opacity: 0; transform: scale(.45); transition: opacity .3s ease, transform .4s ease-in; }
+
+/* the middle circle: small hub while spinning, big result when resting */
 .hub {
   position: absolute;
-  left: 50%; top: 50%;
+  left: 32%; top: 32%;
   width: 36%;
   aspect-ratio: 1;
-  transform: translate(-50%, -50%);
+  z-index: 1;
+  transform-origin: 50% 50%;
+}
+.hub-face, .flyer .hub-face {
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fff 0%, #fff 45%, color-mix(in srgb, var(--piece-color) 25%, #fff) 100%);
-  border: 5px solid var(--piece-color);
-  box-shadow: 0 4px 0 rgba(0,0,0,.2);
+  border: var(--bw, 5px) solid var(--piece-color);
+  box-shadow: 0 var(--sh, 4px) 0 rgba(0,0,0,.2);
   display: grid;
   place-items: center;
-  z-index: 1;
   transition: border-color .12s;
 }
-.hub img {
+.hub-face img {
   width: 80%;
   height: 80%;
   filter: drop-shadow(0 4px 3px rgba(0,0,0,.18));
 }
-.stage.won .hub { animation: pop .7s cubic-bezier(.2, 1.6, .4, 1); }
-.stage.won .hub img { animation: hop 1.2s ease-in-out .5s infinite; }
+/* the winning piece while it flies from the wheel to the middle */
+.flyer {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  will-change: transform;
+  --bw: calc(5px * 1.85);
+  --sh: calc(4px * 1.85);
+}
+.stage.won .hub-face { animation: squash .6s cubic-bezier(.3,1.6,.5,1); }
+.stage.won .hub-face img { animation: hop 1.2s ease-in-out .6s infinite; }
 
-@keyframes pop {
-  0%   { transform: translate(-50%, -50%) scale(.6) rotate(-20deg); }
-  60%  { transform: translate(-50%, -50%) scale(1.35) rotate(6deg); }
-  100% { transform: translate(-50%, -50%) scale(1) rotate(0); }
+@keyframes squash {
+  0%   { transform: scale(1, 1); }
+  25%  { transform: scale(1.12, .88); }
+  55%  { transform: scale(.94, 1.07); }
+  100% { transform: scale(1, 1); }
 }
 @keyframes hop {
   0%, 100% { transform: translateY(0) rotate(0); }
@@ -468,5 +486,5 @@ footer { text-align: center; font-size: .8rem; color: var(--ink-soft); padding: 
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage.won .burst, .spin-btn::after, .stage.won .hub img, .wheel .seg.win .token { animation: none; }
+  .stage.won .burst, .spin-btn::after, .stage.won .hub-face, .stage.won .hub-face img { animation: none; }
 }
