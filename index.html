@@ -32,58 +32,62 @@
       </div>
     </header>
 
-
-    <div class="sides" role="tablist" aria-label="Which side is spinning">
-      <button class="side-tab" role="tab" data-side="w"><img src="pieces/wK.svg" alt=""> White</button>
-      <button class="side-tab" role="tab" data-side="b"><img src="pieces/bK.svg" alt=""> Black</button>
-    </div>
-
-    <section class="stage result" id="stage" aria-live="polite">
-      <div class="wheel-wrap">
-        <div class="burst-wrap" aria-hidden="true"><div class="burst"></div></div>
-        <div class="pointer" id="pointer" aria-hidden="true">
-          <svg viewBox="0 0 34 42"><path d="M17 41 L3 10 A15 15 0 1 1 31 10 Z" fill="#ffcf3d" stroke="#2b2150" stroke-width="3" stroke-linejoin="round"/><circle cx="17" cy="13" r="5" fill="#fff"/></svg>
+    <div class="play">
+      <section class="stage result" id="stage" aria-live="polite">
+        <div class="wheel-wrap">
+          <div class="burst-wrap" aria-hidden="true"><div class="burst"></div></div>
+          <div class="pointer" id="pointer" aria-hidden="true">
+            <svg viewBox="0 0 34 42"><path d="M17 41 L3 10 A15 15 0 1 1 31 10 Z" fill="#ffcf3d" stroke="#2b2150" stroke-width="3" stroke-linejoin="round"/><circle cx="17" cy="13" r="5" fill="#fff"/></svg>
+          </div>
+          <div class="wheel" id="wheel" aria-hidden="true"></div>
+          <div class="hub" id="hub"><div class="hub-face"><img id="stageImg" src="pieces/wN.svg" alt=""></div></div>
         </div>
-        <div class="wheel" id="wheel" aria-hidden="true"></div>
-        <div class="hub" id="hub"><div class="hub-face"><img id="stageImg" src="pieces/wN.svg" alt=""></div></div>
-      </div>
-      <div class="result">
-        <div id="stageName" class="name">Ready?</div>
-        <div id="stageHint" class="hint">Tap SPIN to pick a piece!</div>
-      </div>
-    </section>
+        <div class="result">
+          <div id="stageName" class="name">Ready?</div>
+          <div id="stageHint" class="hint">Tap SPIN to pick a piece!</div>
+        </div>
+      </section>
 
-    <button id="spinBtn" class="spin-btn">
-      <span class="spin-label">SPIN!</span>
-    </button>
+      <button id="spinBtn" class="spin-btn">
+        <span class="spin-label">SPIN!</span>
+      </button>
 
-    <p class="tip">Piece can't move? Double-tap SPIN for a quick re-spin.</p>
+      <p class="tip">Piece can't move? Double-tap SPIN for a quick re-spin.</p>
 
-    <div id="history" class="history" aria-label="Recent picks"></div>
-
-    <div id="installBanner" class="install" hidden>
-      <img src="icons/icon-180.png" alt="" class="install-icon">
-      <div class="install-text">
-        <strong>Add to your Home Screen</strong>
-        <span id="installSteps">Opens full screen and works without internet.</span>
-      </div>
-      <button id="installBtn" class="install-btn" hidden>Add</button>
-      <button id="installClose" class="install-close" aria-label="Hide">✕</button>
+      <div id="history" class="history" aria-label="Recent picks"></div>
     </div>
 
-    <section class="tray">
-      <div class="tray-head">
-        <h2>My pieces</h2>
-        <span class="tray-sub">Tap a piece when they're all gone</span>
+    <div class="panel">
+      <div class="sides" role="tablist" aria-label="Which side is spinning">
+        <button class="side-tab" role="tab" data-side="w"><img src="pieces/wK.svg" alt=""> White</button>
+        <button class="side-tab" role="tab" data-side="b"><img src="pieces/bK.svg" alt=""> Black</button>
       </div>
-      <div id="grid" class="grid"></div>
-      <button id="resetBtn" class="reset-btn">↺ New game (reset both sides)</button>
-    </section>
 
-    <footer>
-      <button id="installLink" class="link-btn" hidden>📲 Add to Home Screen</button>
-      <div>Piece art by Colin M.L. Burnett (CC BY-SA 3.0).</div>
-    </footer>
+      <div id="installBanner" class="install" hidden>
+        <img src="icons/icon-180.png" alt="" class="install-icon">
+        <div class="install-text">
+          <strong>Add to your Home Screen</strong>
+          <span id="installSteps">Opens full screen and works without internet.</span>
+        </div>
+        <button id="installBtn" class="install-btn" hidden>Add</button>
+        <button id="installClose" class="install-close" aria-label="Hide">✕</button>
+      </div>
+
+      <section class="tray">
+        <div class="tray-head">
+          <h2>My pieces</h2>
+          <span class="tray-sub">Tap a piece when they're all gone</span>
+        </div>
+        <div id="grid" class="grid"></div>
+        <button id="resetBtn" class="reset-btn">↺ New game (reset both sides)</button>
+      </section>
+
+      <footer>
+        <button id="installLink" class="link-btn" hidden>📲 Add to Home Screen</button>
+        <div>Piece art by Colin M.L. Burnett (CC BY-SA 3.0).</div>
+      </footer>
+    </div>
+
   </main>
 
   <script src="app.js"></script>

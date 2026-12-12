@@ -195,9 +195,8 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; -we
    grow out from the middle when a piece lands */
 .burst-wrap {
   position: absolute;
-  left: 50%; top: 50%;
-  width: 640px; height: 640px;
-  margin: -320px 0 0 -320px;
+  left: -56.7%; top: -56.7%;
+  width: 213.4%; height: 213.4%;
   z-index: -1;
   pointer-events: none;
   opacity: 0;
@@ -264,10 +263,10 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; -we
 .pointer {
   position: absolute;
   left: 50%;
-  top: -16px;
-  width: 34px;
-  height: 42px;
-  margin-left: -17px;
+  top: -5.3%;
+  width: 11.3%;
+  aspect-ratio: 34 / 42;
+  margin-left: -5.65%;
   z-index: 2;
   transform-origin: 50% 20%;
   filter: drop-shadow(0 3px 0 rgba(0,0,0,.25));
@@ -515,6 +514,51 @@ footer { text-align: center; font-size: .8rem; color: var(--ink-soft); padding: 
 /* running as a Home Screen app */
 @media (display-mode: standalone) {
   .install, #installLink { display: none !important; }
+}
+
+/* ---------- layout ----------
+   Phones: one column in this order. The .play / .panel groups only become
+   real columns on wide screens (iPad landscape, desktop). */
+.play, .panel { display: contents; }
+.topbar { order: 0; }
+.sides { order: 1; }
+.stage { order: 2; }
+.spin-btn { order: 3; }
+.tip { order: 4; }
+.history { order: 5; }
+.install { order: 6; }
+.tray { order: 7; }
+footer { order: 8; }
+
+/* tablets (iPad portrait): roomier, a bit larger */
+@media (min-width: 700px) {
+  html { font-size: 18px; }
+  .app { max-width: 680px; padding-left: 24px; padding-right: 24px; gap: 14px; }
+  .stage { padding-top: 30px; padding-bottom: 16px; }
+  .logo { width: 40px; height: 40px; }
+  .icon-btn { width: 48px; height: 48px; font-size: 1.4rem; }
+  .side-tab { padding: 8px 10px; }
+  .side-tab img { width: 32px; height: 32px; }
+  .pc { min-height: 132px; }
+  .pc img { width: 76px; height: 76px; }
+  .history img { width: 46px; height: 46px; }
+}
+
+/* wide screens (iPad landscape, desktop): wheel on the left, pieces on the right */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .app {
+    max-width: 1180px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr);
+    column-gap: 28px;
+    row-gap: 12px;
+    align-items: start;
+  }
+  .topbar { grid-column: 1 / -1; }
+  .play, .panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .grid { gap: 12px; }
+  .pc { min-height: 150px; }
+  .pc img { width: 84px; height: 84px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

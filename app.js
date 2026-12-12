@@ -632,7 +632,9 @@
         steps.textContent = "Opens full screen and works without internet.";
         addBtn.hidden = false;
       } else if (isIOS) {
-        steps.innerHTML = `Tap ${shareIcon} <b>Share</b> (in the <b>•••</b> menu on newer iPhones), then <b>Add to Home Screen</b>.`;
+        steps.innerHTML = /iPhone|iPod/.test(navigator.userAgent)
+          ? `Tap ${shareIcon} <b>Share</b> (in the <b>•••</b> menu on newer iPhones), then <b>Add to Home Screen</b>.`
+          : `Tap ${shareIcon} <b>Share</b> at the top of Safari, then <b>Add to Home Screen</b>.`;
         addBtn.hidden = true;
       } else {
         steps.innerHTML = "Open your browser menu (⋮), then <b>Add to Home screen</b> or <b>Install</b>.";
@@ -680,7 +682,10 @@
       document.body.appendChild(probe);
       const safe = probe.getBoundingClientRect().height;
       probe.remove();
-      return safe + (isIOS && !standalone ? 64 : 14);
+      // iPhone Safari's bottom bar floats over the page; iPad Safari's
+      // toolbar is at the top, so it only needs a little breathing room
+      const isIPad = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      return safe + (isIOS && !standalone && !isIPad ? 64 : 18);
     };
     let lastW = 0, lastH = Infinity, pending = false;
     function fit(force) {
@@ -689,7 +694,10 @@
       const vh = Math.min(window.visualViewport ? window.visualViewport.height : innerHeight, innerHeight);
       if (!force && vw === lastW && vh >= lastH) return;
       lastW = vw; lastH = vh;
-      const maxW = Math.min(vw * 0.76, 300), minW = 130;
+      // phones: up to 300px; tablets/desktop: as big as the column allows
+      const stageInner = stage.clientWidth - 32;
+      const maxW = vw < 600 ? Math.min(vw * 0.76, 300) : Math.min(stageInner * 0.86, 520);
+      const minW = 130;
       const cur = wrap.getBoundingClientRect().width;
       const btn = spinBtn.getBoundingClientRect();
       const spinBottom = btn.bottom + scrollY + 8; // + the button's 3D edge
