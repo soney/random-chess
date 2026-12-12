@@ -111,10 +111,10 @@ img { -webkit-user-drag: none; user-select: none; }
 .app {
   max-width: 520px;
   margin: 0 auto;
-  padding: max(12px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  padding: max(10px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 /* ---------- top bar ---------- */
@@ -125,17 +125,17 @@ img { -webkit-user-drag: none; user-select: none; }
 }
 .topbar h1 {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: 1.45rem;
   font-weight: 700;
   display: flex;
   align-items: center;
   gap: 6px;
   letter-spacing: 0.01em;
 }
-.logo { width: 38px; height: 38px; transform: rotate(-8deg); }
+.logo { width: 34px; height: 34px; transform: rotate(-8deg); }
 .toggles { display: flex; gap: 8px; }
 .icon-btn {
-  width: 44px; height: 44px;
+  width: 42px; height: 42px;
   border-radius: 14px;
   border: 2px solid var(--line);
   background: var(--card);
@@ -151,7 +151,7 @@ img { -webkit-user-drag: none; user-select: none; }
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-  padding: 6px;
+  padding: 5px;
   background: var(--card);
   border: 2px solid var(--line);
   border-radius: 18px;
@@ -161,14 +161,14 @@ img { -webkit-user-drag: none; user-select: none; }
   display: flex; align-items: center; justify-content: center; gap: 6px;
   border: 0;
   border-radius: 13px;
-  padding: 8px 10px;
+  padding: 5px 10px;
   font-size: 1.1rem;
   font-weight: 600;
   background: transparent;
   color: var(--ink-soft);
   transition: background .2s, color .2s;
 }
-.side-tab img { width: 30px; height: 30px; }
+.side-tab img { width: 28px; height: 28px; }
 .side-tab[aria-selected="true"][data-side="w"] { background: var(--tab-w-bg); color: var(--ink); box-shadow: inset 0 0 0 2px var(--brand); }
 .side-tab[aria-selected="true"][data-side="b"] { background: var(--tab-b-bg); color: #fff; box-shadow: inset 0 0 0 2px var(--line-strong); }
 
@@ -179,7 +179,7 @@ img { -webkit-user-drag: none; user-select: none; }
   border: 2px solid var(--line);
   border-radius: 28px;
   box-shadow: var(--shadow);
-  padding: 22px 16px 18px;
+  padding: 20px 16px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -221,7 +221,10 @@ img { -webkit-user-drag: none; user-select: none; }
 
 .wheel-wrap {
   position: relative;
-  width: min(76vw, 300px);
+  /* fit the width, and leave room so SPIN is visible without scrolling */
+  --fit: calc(100vh - var(--chrome, 346px));
+  --fit: calc(100svh - var(--chrome, 346px));
+  width: clamp(130px, min(76vw, 300px, var(--fit)), 300px);
   aspect-ratio: 1;
 }
 .wheel {
@@ -315,9 +318,9 @@ img { -webkit-user-drag: none; user-select: none; }
   60% { transform: translateY(0) rotate(4deg); }
 }
 
-.result { text-align: center; margin-top: 16px; min-height: 4.6em; }
+.result { text-align: center; margin-top: 12px; min-height: 4.2em; }
 .name {
-  font-size: 2.4rem;
+  font-size: 2.1rem;
   font-weight: 700;
   line-height: 1.05;
   color: var(--piece-color);
@@ -327,15 +330,15 @@ img { -webkit-user-drag: none; user-select: none; }
 .stage.spinning .hint { opacity: .8; }
 .stage.won .name { animation: namepop .55s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes namepop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
-.hint { font-size: 1.05rem; color: var(--ink-soft); margin-top: 6px; line-height: 1.3; }
+.hint { font-size: 1rem; color: var(--ink-soft); margin-top: 4px; line-height: 1.3; }
 
 /* ---------- spin button ---------- */
 .spin-btn {
   position: relative;
   border: 0;
   border-radius: 999px;
-  padding: 18px 20px;
-  font-size: 2.1rem;
+  padding: 14px 20px;
+  font-size: 2rem;
   font-weight: 700;
   letter-spacing: .08em;
   color: #fff;
@@ -359,7 +362,7 @@ img { -webkit-user-drag: none; user-select: none; }
 @keyframes rush { from { transform: scale(1); } to { transform: scale(1.03); } }
 .spin-label { position: relative; z-index: 1; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 
-.tip { margin: -2px 0 0; text-align: center; font-size: .85rem; color: var(--ink-soft); opacity: .8; }
+.tip { margin: 4px 0 0; text-align: center; font-size: .85rem; color: var(--ink-soft); opacity: .8; }
 
 /* ---------- history ---------- */
 .history {
