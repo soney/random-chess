@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Piece Picker</title>
   <meta name="description" content="Spin to pick a random chess piece to move. Made for playing chess with kids.">
-  <meta name="theme-color" content="#6c4ef5">
+  <meta name="theme-color" content="#6c4ef5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#15112a" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Piece Picker">
@@ -47,8 +49,12 @@
 
     <section class="stage" id="stage" aria-live="polite">
       <div class="burst" aria-hidden="true"></div>
-      <div class="disc">
-        <img id="stageImg" src="pieces/wN.svg" alt="">
+      <div class="wheel-wrap">
+        <div class="pointer" id="pointer" aria-hidden="true">
+          <svg viewBox="0 0 34 42"><path d="M17 41 L3 10 A15 15 0 1 1 31 10 Z" fill="#ffcf3d" stroke="#2b2150" stroke-width="3" stroke-linejoin="round"/><circle cx="17" cy="13" r="5" fill="#fff"/></svg>
+        </div>
+        <div class="wheel" id="wheel" aria-hidden="true"><svg id="wheelSvg" viewBox="-100 -100 200 200"></svg></div>
+        <div class="hub"><img id="stageImg" src="pieces/wN.svg" alt=""></div>
       </div>
       <div class="result">
         <div id="stageName" class="name">Ready?</div>

@@ -6,7 +6,8 @@ A tiny, phone-friendly web app for playing "random piece" chess with kids: tap *
 
 ## Features
 
-- Big spin button with a slot-machine reel, confetti, sound effects, and a spoken announcement ("Knight!")
+- Big spin button that spins a prize wheel of your pieces, with a ticking pointer, piece confetti, sound effects, and a spoken announcement ("Knight!")
+- Light and dark mode, following your phone's setting
 - Separate White and Black piece trays: tap a piece to switch it off when they're all gone, and it won't come up anymore (tap again to bring it back)
 - Every kind of piece you still have gets the same chance
 - Double-tap **SPIN!** for a quick re-spin when the picked piece can't move

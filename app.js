@@ -120,7 +120,7 @@
   }
   addEventListener("resize", sizeCanvas); sizeCanvas();
   function confetti(type) {
-    const r = stage.querySelector(".disc").getBoundingClientRect();
+    const r = stage.querySelector(".hub").getBoundingClientRect();
     const ox = r.left + r.width / 2, oy = r.top + r.height / 2;
     const imgs = TINTED[type].length ? TINTED[type] : [stageImg];
     const n = matchMedia("(prefers-reduced-motion: reduce)").matches ? 14 : 70;
@@ -219,20 +219,85 @@
     else setStage("N", { name: "Ready?", hint: "Tap SPIN to pick a piece!" });
   }
 
-  function renderAll() { renderSides(); renderGrid(); renderHistory(); renderSettings(); }
+  function renderAll() { renderSides(); renderGrid(); renderHistory(); renderSettings(); buildWheel(); }
+
+  // ---------- wheel ----------
+  const wheel = $("#wheel"), wheelSvg = $("#wheelSvg"), pointer = $("#pointer");
+  const SVGNS = "http://www.w3.org/2000/svg";
+  let segs = [];        // piece type of each wheel slice, clockwise from the top
+  let segAngle = 360;
+  let wheelAngle = 0;   // current rotation in degrees (clockwise)
+
+  function buildWheel() {
+    const kinds = pool();
+    const list = kinds.length ? kinds : TYPES;
+    // repeat the kinds so the wheel always has at least 5 slices
+    const reps = Math.ceil(5 / list.length);
+    segs = [];
+    for (let r = 0; r < reps; r++) segs.push(...list);
+    segAngle = 360 / segs.length;
+    const R = 100, rad = (d) => ((d - 90) * Math.PI) / 180;
+    const pt = (d, r) => `${(Math.cos(rad(d)) * r).toFixed(2)} ${(Math.sin(rad(d)) * r).toFixed(2)}`;
+    let html = "";
+    segs.forEach((t, i) => {
+      const a0 = i * segAngle, a1 = a0 + segAngle, mid = a0 + segAngle / 2;
+      const large = segAngle > 180 ? 1 : 0;
+      const path = segs.length === 1 ? `M 0 -${R} A ${R} ${R} 0 1 1 0 ${R} A ${R} ${R} 0 1 1 0 -${R} Z`
+        : `M 0 0 L ${pt(a0, R)} A ${R} ${R} 0 ${large} 1 ${pt(a1, R)} Z`;
+      const tokenR = Math.min(22, 64 * Math.sin((segAngle * Math.PI) / 360) - 3);
+      html += `<g class="seg${kinds.length ? "" : " empty"}" data-i="${i}">
+        <path d="${path}" fill="${INFO[t].color}" />
+        ${i % 2 ? `<path d="${path}" fill="#fff" fill-opacity=".16" />` : ""}
+        <g transform="rotate(${mid}) translate(0 -64)">
+          <g class="token">
+            <circle r="${tokenR}" fill="#fff" fill-opacity=".92" />
+            <image href="${img(state.side, t)}" x="${-tokenR * 0.8}" y="${-tokenR * 0.8}" width="${tokenR * 1.6}" height="${tokenR * 1.6}" />
+          </g>
+        </g>
+      </g>`;
+    });
+    // rim and pegs
+    html += `<circle r="97" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="5" />`;
+    segs.forEach((_, i) => { html += `<circle cx="${pt(i * segAngle, 97).split(" ")[0]}" cy="${pt(i * segAngle, 97).split(" ")[1]}" r="3.2" fill="#ffcf3d" stroke="#2b2150" stroke-width="1" />`; });
+    wheelSvg.innerHTML = html;
+    if (!kinds.length) wheelSvg.style.opacity = ".35"; else wheelSvg.style.opacity = "";
+    setWheel(wheelAngle);
+  }
+  function setWheel(a) { wheelAngle = a; wheel.style.transform = `rotate(${a}deg)`; }
+  // which slice is under the pointer (at the top) for a given rotation
+  const segAt = (a) => Math.floor((((-a % 360) + 360) % 360) / segAngle) % segs.length;
+  function flickPointer() {
+    if (pointer.animate) pointer.animate(
+      [{ transform: "rotate(0)" }, { transform: "rotate(-24deg)" }, { transform: "rotate(0)" }],
+      { duration: 140, easing: "ease-out" });
+  }
+  function markWinner(i) {
+    wheelSvg.querySelectorAll(".seg.win").forEach((g) => g.classList.remove("win"));
+    const g = wheelSvg.querySelector(`.seg[data-i="${i}"]`);
+    g && g.classList.add("win");
+  }
 
   // ---------- spin ----------
   const REPEAT_WINDOW_MS = 30000;
   const lastSpinAt = { w: 0, b: 0 };
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let spinning = false;
-  let rush = false;   // set by a second tap while spinning: hurry to the result
-  let wake = null;    // resolves the current reel delay early
+  let anim = null;      // { from, to, start, dur } for the running spin
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3.2);
+
+  function hurry() {
+    // second tap while spinning = quick spin: finish the same spin fast
+    if (!anim || anim.rushed) return;
+    anim.rushed = true;
+    spinBtn.classList.add("rush");
+    anim.from = wheelAngle;
+    anim.to = wheelAngle + Math.min(anim.to - wheelAngle, 360 + (((anim.to - wheelAngle) % 360) + 360) % 360);
+    anim.start = performance.now();
+    anim.dur = 320;
+  }
+
   async function spin() {
-    if (spinning) {
-      // double-tap (or any tap mid-spin) = quick spin
-      if (!rush) { rush = true; spinBtn.classList.add("rush"); wake && wake(); }
-      return;
-    }
+    if (spinning) { hurry(); return; }
     const p = pool();
     if (!p.length) {
       sfx.nope();
@@ -242,7 +307,6 @@
       return;
     }
     spinning = true;
-    rush = false;
     spinBtn.classList.add("busy");
     audio(); // unlock audio inside the tap (iOS)
     try { speechSynthesis && speechSynthesis.cancel(); } catch (_) {}
@@ -259,41 +323,45 @@
     while (roll >= weights[fi]) roll -= weights[fi++];
     const final = p[fi];
     lastSpinAt[state.side] = now;
-    const distinct = [...new Set(p)];
-    const steps = 13 + randInt(4);
+
+    // pick one of the slices showing that piece, and a spot inside it
+    const slots = segs.map((t, i) => (t === final ? i : -1)).filter((i) => i >= 0);
+    const slot = slots[randInt(slots.length)];
+    const local = slot * segAngle + segAngle * (0.2 + 0.6 * (randInt(1000) / 1000));
+    const turns = reducedMotion ? 1 : 3;
+    const base = wheelAngle + 360 * turns;
+    const to = base + ((((-local - base) % 360) + 360) % 360);
+
+    markWinner(-1);
     stage.classList.remove("won");
     stage.classList.add("spinning");
     stageHint.textContent = "Spinning… (tap again to hurry)";
 
-    let prev = null;
-    for (let i = 0; i < steps; i++) {
-      const progress = i / (steps - 1);
-      let t;
-      if (i === steps - 1) t = final;
-      else {
-        const choices = distinct.length > 1 ? distinct.filter((x) => x !== prev) : distinct;
-        t = choices[randInt(choices.length)];
-        // don't show the final piece right before landing on it
-        if (i === steps - 2 && distinct.length > 2 && t === final) t = choices.find((x) => x !== final);
-      }
-      prev = t;
-      stageImg.src = img(state.side, t);
-      stage.style.setProperty("--piece-color", INFO[t].color);
-      stageName.textContent = INFO[t].name;
-      stageImg.style.animation = "none"; void stageImg.offsetWidth; stageImg.style.animation = "";
-      sfx.tick(progress);
-      if (i % 3 === 0) buzz(8);
-      // ease-out: fast at first, slowing down at the end
-      if (rush) {
-        // skip ahead to the last few flips, played quickly
-        if (i < steps - 3) i = steps - 4;
-        await new Promise((r) => setTimeout(r, 40));
-      } else {
-        await new Promise((r) => { wake = r; setTimeout(r, 35 + Math.pow(progress, 2.6) * 250); });
-        wake = null;
-      }
-    }
+    let seg = segAt(wheelAngle);
+    await new Promise((resolve) => {
+      anim = { from: wheelAngle, to, start: performance.now(), dur: reducedMotion ? 800 : 1700 + randInt(400), rushed: false };
+      const frame = (ts) => {
+        const t = Math.min(1, Math.max(0, (ts - anim.start) / anim.dur));
+        setWheel(anim.from + (anim.to - anim.from) * easeOut(t));
+        const now = segAt(wheelAngle);
+        if (now !== seg) {
+          seg = now;
+          const tt = segs[seg];
+          stageImg.src = img(state.side, tt);
+          stage.style.setProperty("--piece-color", INFO[tt].color);
+          stageName.textContent = INFO[tt].name;
+          sfx.tick(anim.rushed ? 1 : t);
+          flickPointer();
+          buzz(5);
+        }
+        if (t < 1) requestAnimationFrame(frame); else resolve();
+      };
+      requestAnimationFrame(frame);
+    });
+    anim = null;
+    setWheel(((wheelAngle % 360) + 360) % 360); // keep the number small
 
+    markWinner(slot);
     stage.classList.remove("spinning");
     void stage.offsetWidth;
     stage.classList.add("won");
@@ -312,7 +380,6 @@
     renderHistory();
 
     spinning = false;
-    rush = false;
     spinBtn.classList.remove("busy", "rush");
   }
 
@@ -329,6 +396,7 @@
     buzz(10);
     save();
     renderGrid();
+    buildWheel();
     const card = grid.querySelector(`.pc[data-type="${t}"]`);
     card && card.classList.add("bump");
   });
