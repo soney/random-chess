@@ -224,12 +224,19 @@
 
   // ---------- spin ----------
   let spinning = false;
+  let rush = false;   // set by a second tap while spinning: hurry to the result
+  let wake = null;    // resolves the current reel delay early
   async function spin() {
-    if (spinning) return;
+    if (spinning) {
+      // double-tap (or any tap mid-spin) = quick spin
+      if (!rush) { rush = true; spinBtn.classList.add("rush"); wake && wake(); }
+      return;
+    }
     const p = pool();
     if (!p.length) { sfx.nope(); return; }
     spinning = true;
-    spinBtn.disabled = true;
+    rush = false;
+    spinBtn.classList.add("busy");
     audio(); // unlock audio inside the tap (iOS)
     try { speechSynthesis && speechSynthesis.cancel(); } catch (_) {}
 
@@ -238,7 +245,7 @@
     const steps = 22 + randInt(6);
     stage.classList.remove("won");
     stage.classList.add("spinning");
-    stageHint.textContent = "Spinning…";
+    stageHint.textContent = "Spinning… (tap again to hurry)";
 
     let prev = null;
     for (let i = 0; i < steps; i++) {
@@ -259,7 +266,14 @@
       sfx.tick(progress);
       if (i % 3 === 0) buzz(8);
       // ease-out: fast at first, slowing down at the end
-      await new Promise((r) => setTimeout(r, 45 + Math.pow(progress, 2.6) * 380));
+      if (rush) {
+        // skip ahead to the last few flips, played quickly
+        if (i < steps - 4) i = steps - 5;
+        await new Promise((r) => setTimeout(r, 70));
+      } else {
+        await new Promise((r) => { wake = r; setTimeout(r, 45 + Math.pow(progress, 2.6) * 380); });
+        wake = null;
+      }
     }
 
     stage.classList.remove("spinning");
@@ -280,7 +294,8 @@
     renderHistory();
 
     spinning = false;
-    spinBtn.disabled = false;
+    rush = false;
+    spinBtn.classList.remove("busy", "rush");
   }
 
   // ---------- events ----------
