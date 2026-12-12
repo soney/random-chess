@@ -193,14 +193,17 @@ img { -webkit-user-drag: none; user-select: none; }
   width: 640px; height: 640px;
   margin: -320px 0 0 -320px;
   border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, var(--piece-color) 0deg 10deg, transparent 10deg 20deg);
+  background: repeating-conic-gradient(from 0deg, var(--burst-color, var(--piece-color)) 0deg 10deg, transparent 10deg 20deg);
   opacity: 0;
   z-index: -1;
   transition: opacity .4s;
+  /* always drawn and turning (just invisible), so showing it is only a fade */
+  will-change: transform, opacity;
+  animation: rays 9s linear infinite;
   -webkit-mask-image: radial-gradient(circle, #000 15%, transparent 62%);
           mask-image: radial-gradient(circle, #000 15%, transparent 62%);
 }
-.stage.won .burst { opacity: .22; animation: rays 9s linear infinite; }
+.stage.won .burst { opacity: .22; }
 @keyframes rays { to { transform: rotate(360deg); } }
 
 .wheel-wrap {
@@ -223,7 +226,21 @@ img { -webkit-user-drag: none; user-select: none; }
   box-shadow: 0 8px 0 var(--depth), 0 0 0 6px var(--card), 0 0 0 9px var(--piece-color);
   transition: box-shadow .2s;
 }
+.wheel .slice, .wheel .rim {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
 .wheel svg { display: block; width: 100%; height: 100%; }
+.wheel .token {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,255,255,.92);
+  display: grid;
+  place-items: center;
+}
+.wheel .token img { width: 80%; height: 80%; }
 .pointer {
   position: absolute;
   left: 50%;
@@ -486,5 +503,5 @@ footer { text-align: center; font-size: .8rem; color: var(--ink-soft); padding: 
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage.won .burst, .spin-btn::after, .stage.won .hub-face, .stage.won .hub-face img { animation: none; }
+  .burst, .spin-btn::after, .stage.won .hub-face, .stage.won .hub-face img { animation: none; }
 }

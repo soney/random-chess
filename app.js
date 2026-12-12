@@ -24,10 +24,18 @@
   for (const t of TYPES) {
     TINTED[t] = [];
     fetch(img("w", t)).then((r) => r.text()).then((svg) => {
-      TINTED[t] = CONFETTI_COLORS.map((c) => {
+      // draw each colored piece once into a small bitmap; confetti then just
+      // copies bitmaps each frame instead of re-drawing vector art
+      const px = Math.round(48 * Math.min(2, window.devicePixelRatio || 1));
+      CONFETTI_COLORS.forEach((c) => {
         const i = new Image();
+        i.onload = () => {
+          const cvs = document.createElement("canvas");
+          cvs.width = cvs.height = px;
+          cvs.getContext("2d").drawImage(i, 0, 0, px, px);
+          TINTED[t].push(cvs);
+        };
         i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replaceAll('fill="#fff"', `fill="${c}"`));
-        return i;
       });
     }).catch(() => {});
   }
@@ -135,7 +143,7 @@
   const cv = $("#confetti"), cx = cv.getContext("2d");
   let parts = [], raf = 0;
   function sizeCanvas() {
-    const d = window.devicePixelRatio || 1;
+    const d = Math.min(2, window.devicePixelRatio || 1);
     cv.width = innerWidth * d; cv.height = innerHeight * d;
     cx.setTransform(d, 0, 0, d, 0, 0);
   }
@@ -161,7 +169,7 @@
     for (const p of parts) {
       p.life++; p.vy += 0.22; p.vx *= 0.985; p.vy *= 0.985;
       p.x += p.vx; p.y += p.vy; p.rot += p.vr;
-      if (!p.img.complete) continue;
+      if (p.img.complete === false) continue;
       cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot);
       cx.drawImage(p.img, -p.w / 2, -p.w / 2, p.w, p.w);
       cx.restore();
@@ -249,7 +257,7 @@
   // and start turning. Landing: the winning piece pops, flies off the wheel
   // into the middle and grows into the new big result, while the other
   // slices burst outward and fade away.
-  const wheel = $("#wheel"), wheelSvg = $("#wheelSvg"), pointer = $("#pointer"), hub = $("#hub");
+  const wheel = $("#wheel"), pointer = $("#pointer"), hub = $("#hub");
   const wrap = stage.querySelector(".wheel-wrap");
   const HERO = 1.85;          // hub scale for the big result (36% -> ~67% of the wheel)
   const TOKEN_DIST = 64;      // distance of the piece circles from the centre (svg units)
@@ -257,20 +265,10 @@
   let segAngle = 360, wheelAngle = 0, tokenR = 22;
   let wheelShown = false;
 
-  const clamp01 = (x) => Math.max(0, Math.min(1, x));
-  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-  const easeOutBack = (t) => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
-  // run fn(t) every frame for t = 0..1
-  // (stops early, at t = 1, once skip() says so)
-  function tween(dur, fn, skip = () => false) {
-    return new Promise((done) => {
-      if (dur <= 0) { fn(1); done(); return; }
-      const s0 = performance.now();
-      const f = (now) => { const t = skip() ? 1 : clamp01((now - s0) / dur); fn(t); if (t < 1) requestAnimationFrame(f); else done(); };
-      requestAnimationFrame(f);
-    });
-  }
 
+  // Each slice is its own layer (a div holding a small svg wedge plus the
+  // piece), so opening/bursting only moves layers: smooth on phones.
+  let openAnims = [];
   function buildWheel() {
     const kinds = pool();
     const list = kinds.length ? kinds : TYPES;
@@ -282,38 +280,38 @@
     const R = 100, rad = (d) => ((d - 90) * Math.PI) / 180;
     const xy = (d, r) => [(Math.cos(rad(d)) * r).toFixed(2), (Math.sin(rad(d)) * r).toFixed(2)];
     tokenR = Math.min(22, TOKEN_DIST * Math.sin((segAngle * Math.PI) / 360) - 3);
+    const size = tokenR / 2; // circle radius as a % of the wheel (svg is 200 wide)
     let html = "";
     segs.forEach((t, i) => {
       const a0 = i * segAngle, a1 = a0 + segAngle, mid = a0 + segAngle / 2;
       const large = segAngle > 180 ? 1 : 0;
       const path = `M 0 0 L ${xy(a0, R).join(" ")} A ${R} ${R} 0 ${large} 1 ${xy(a1, R).join(" ")} Z`;
-      html += `<g class="seg" data-i="${i}">
-        <path d="${path}" fill="${INFO[t].color}" />
-        ${i % 2 ? `<path d="${path}" fill="#fff" fill-opacity=".16" />` : ""}
-        <g transform="rotate(${mid}) translate(0 -${TOKEN_DIST})">
-          <g class="token">
-            <circle r="${tokenR}" fill="#fff" fill-opacity=".92" />
-            <image href="${img(state.side, t)}" x="${-tokenR * 0.8}" y="${-tokenR * 0.8}" width="${tokenR * 1.6}" height="${tokenR * 1.6}" />
-          </g>
-        </g>
-      </g>`;
+      const m = (mid * Math.PI) / 180;
+      const cx = 50 + Math.sin(m) * TOKEN_DIST / 2, cy = 50 - Math.cos(m) * TOKEN_DIST / 2;
+      html += `<div class="slice" data-i="${i}">
+        <svg viewBox="-100 -100 200 200"><path d="${path}" fill="${INFO[t].color}" />${i % 2 ? `<path d="${path}" fill="#fff" fill-opacity=".16" />` : ""}</svg>
+        <div class="token" style="left:${cx - size}%;top:${cy - size}%;width:${size * 2}%;height:${size * 2}%;transform:rotate(${mid}deg)" data-rot="${mid}"><img src="${img(state.side, t)}" alt=""></div>
+      </div>`;
     });
     // rim and pegs
-    html += `<g class="rim"><circle r="97" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="5" />`;
+    let rim = `<circle r="97" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="5" />`;
     segs.forEach((_, i) => {
       const [x, y] = xy(i * segAngle, 97);
-      html += `<circle cx="${x}" cy="${y}" r="3.2" fill="#ffcf3d" stroke="#2b2150" stroke-width="1" />`;
+      rim += `<circle cx="${x}" cy="${y}" r="3.2" fill="#ffcf3d" stroke="#2b2150" stroke-width="1" />`;
     });
-    html += `</g>`;
-    wheelSvg.innerHTML = html;
-    segEls = [...wheelSvg.querySelectorAll(".seg")];
-    rimEl = wheelSvg.querySelector(".rim");
+    html += `<div class="rim"><svg viewBox="-100 -100 200 200">${rim}</svg></div>`;
+    wheel.innerHTML = html;
+    segEls = [...wheel.querySelectorAll(".slice")];
+    rimEl = wheel.querySelector(".rim");
     if (!wheelShown) hideWheel();
     setWheel(wheelAngle);
   }
   function hideWheel() {
-    segEls.forEach((g) => g.setAttribute("opacity", 0));
-    rimEl && rimEl.setAttribute("opacity", 0);
+    for (const el of [...segEls, rimEl]) {
+      if (!el) continue;
+      el.style.opacity = 0;
+      el.getAnimations().forEach((a) => a.cancel());
+    }
   }
   function setWheel(a) { wheelAngle = a; wheel.style.transform = `rotate(${a}deg)`; }
   // which slice is under the pointer (at the top) for a given rotation
@@ -342,45 +340,49 @@
   async function openWheel() {
     wheelShown = true;
     stage.classList.remove("result", "won");
-    segEls.forEach((g) => {
-      const tok = g.querySelector(".token");
-      tok.removeAttribute("opacity"); tok.removeAttribute("transform");
-    });
-    if (reducedMotion) {
-      setHub(1, 1);
-      segEls.forEach((g) => { g.removeAttribute("transform"); g.setAttribute("opacity", 1); });
-      rimEl.setAttribute("opacity", 1); rimEl.removeAttribute("transform");
-      return;
-    }
+    for (const el of [...segEls, rimEl]) { el.getAnimations().forEach((a) => a.cancel()); el.style.opacity = ""; el.style.transform = ""; }
+    segEls.forEach((el) => { const tok = el.querySelector(".token"); tok.style.opacity = ""; });
+    if (reducedMotion) { setHub(1, 1); return; }
     setHub(1, 1, 380, "cubic-bezier(.3,1.5,.5,1)");
     sfx.unfurl();
-    const n = segEls.length, spread = 240, segDur = 400, total = spread + segDur;
-    await tween(total, (t) => {
-      const ms = t * total;
-      segEls.forEach((g, i) => {
-        const k = clamp01((ms - (i * spread) / n) / segDur);
-        g.setAttribute("transform", `rotate(${(1 - easeOutCubic(k)) * -80}) scale(${Math.max(0.001, easeOutBack(k))})`);
-        g.setAttribute("opacity", Math.min(1, k * 2.5));
-      });
-      const r = easeOutCubic(t);
-      rimEl.setAttribute("opacity", r);
-      rimEl.setAttribute("transform", `scale(${0.5 + 0.5 * r})`);
-    }, () => rushNow);
+    const n = segEls.length, spread = 240;
+    openAnims = [];
+    segEls.forEach((el, i) => {
+      const delay = (i * spread) / n;
+      openAnims.push(el.animate(
+        [{ transform: "rotate(-80deg) scale(0.01)" }, { transform: "rotate(0deg) scale(1)" }],
+        { duration: 420, delay, easing: "cubic-bezier(.34,1.56,.64,1)", fill: "backwards" }));
+      openAnims.push(el.animate([{ opacity: 0 }, { opacity: 1 }],
+        { duration: 160, delay, easing: "linear", fill: "backwards" }));
+    });
+    openAnims.push(rimEl.animate(
+      [{ opacity: 0, transform: "scale(.5)" }, { opacity: 1, transform: "scale(1)" }],
+      { duration: spread + 420, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
+    if (rushNow) openAnims.forEach((a) => a.finish());
+    await Promise.all(openAnims.map((a) => a.finished.catch(() => {})));
+    openAnims = [];
   }
 
   // winner pops, flies to the middle and grows; everything else bursts away
   async function revealWinner(final, slot, rushed) {
     const k = rushed ? 0.5 : 1;
     const g = segEls[slot], token = g.querySelector(".token");
+    stage.style.setProperty("--burst-color", INFO[final].color); // rays get ready while hidden
     if (reducedMotion) { showResting(); return; }
     stage.style.setProperty("--piece-color", INFO[final].color);
     stageName.textContent = INFO[final].name;
     stageHint.textContent = "Here it comes!";
 
     // 1. the winning circle bounces on the wheel (skipped on a quick spin)
+    const rot = token.dataset.rot;
     if (!rushed) {
       sfx.boing();
-      await tween(240, (t) => token.setAttribute("transform", `scale(${1 + 0.4 * Math.sin(Math.PI * t)})`));
+      const bounce = token.animate([
+        { transform: `rotate(${rot}deg) scale(1)` },
+        { transform: `rotate(${rot}deg) scale(1.4)` },
+        { transform: `rotate(${rot}deg) scale(1)` },
+      ], { duration: 240, easing: "ease-in-out" });
+      await bounce.finished.catch(() => {});
     }
 
     // 2. where that circle is on screen, relative to the wheel's centre
@@ -399,7 +401,7 @@
     fly.style.setProperty("--piece-color", INFO[final].color);
     fly.innerHTML = `<div class="hub-face"><img src="${img(state.side, final)}" alt=""></div>`;
     wrap.appendChild(fly);
-    token.setAttribute("opacity", 0);
+    token.style.opacity = 0;
 
     const flyDur = 720 * k;
     sfx.whoosh(flyDur / 1000);
@@ -415,26 +417,25 @@
     ], { duration: flyDur, easing: "cubic-bezier(.4,.1,.3,1)", fill: "forwards" });
 
     // 4. the other slices burst outward, nearest to the winner first
-    const n = segEls.length, burstDur = 600 * k, each = 400 * k, stagger = 50 * k;
-    const burst = tween(burstDur, (t) => {
-      const ms = t * burstDur;
-      segEls.forEach((el, i) => {
-        if (i === slot) { el.setAttribute("opacity", 1 - easeOutCubic(clamp01(ms / (each * 0.8)))); return; }
-        let d = Math.abs(i - slot); d = Math.min(d, n - d);
-        const e = easeOutCubic(clamp01((ms - d * stagger) / each));
-        const mid = ((i + 0.5) * segAngle * Math.PI) / 180;
-        const ux = Math.sin(mid), uy = -Math.cos(mid), cx = ux * 55, cy = uy * 55;
-        const spin = (i % 2 ? 1 : -1) * 140 * e;
-        el.setAttribute("transform",
-          `translate(${ux * 80 * e} ${uy * 80 * e}) translate(${cx} ${cy}) rotate(${spin}) scale(${1 - 0.6 * e}) translate(${-cx} ${-cy})`);
-        el.setAttribute("opacity", 1 - e);
-      });
-      rimEl.setAttribute("opacity", 1 - easeOutCubic(t));
-      rimEl.setAttribute("transform", `scale(${1 + 0.2 * t})`);
+    const n = segEls.length, each = 420 * k, stagger = 50 * k;
+    const burst = segEls.map((el, i) => {
+      if (i === slot) return el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300 * k, easing: "ease-out", fill: "forwards" });
+      let d = Math.abs(i - slot); d = Math.min(d, n - d);
+      const mid = ((i + 0.5) * segAngle * Math.PI) / 180;
+      const ux = Math.sin(mid), uy = -Math.cos(mid);
+      el.style.transformOrigin = `${50 + ux * 27.5}% ${50 + uy * 27.5}%`;
+      const spin = (i % 2 ? 1 : -1) * 140;
+      return el.animate([
+        { transform: "translate(0px, 0px) rotate(0deg) scale(1)", opacity: 1 },
+        { transform: `translate(${ux * 80 * u}px, ${uy * 80 * u}px) rotate(${spin}deg) scale(.4)`, opacity: 0 },
+      ], { duration: each, delay: d * stagger, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" });
     });
+    burst.push(rimEl.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.2)" }],
+      { duration: 450 * k, easing: "ease-out", fill: "forwards" }));
 
     try { await flight.finished; } catch (_) {}
-    await burst;
+    await Promise.all(burst.map((a) => a.finished.catch(() => {})));
+    segEls.forEach((el) => { el.style.transformOrigin = ""; });
 
     // 5. hand over from the flying copy to the big hub
     wheelShown = false;
@@ -458,6 +459,7 @@
     if (!anim || anim.rushed) return;
     anim.rushed = true;
     rushNow = true;
+    openAnims.forEach((a) => a.finish());
     spinBtn.classList.add("rush");
     anim.from = wheelAngle;
     anim.to = wheelAngle + Math.min(anim.to - wheelAngle, 360 + (((anim.to - wheelAngle) % 360) + 360) % 360);
@@ -541,7 +543,7 @@
     sfx.win();
     buzz([30, 40, 60]);
     confetti(final);
-    setTimeout(() => say(INFO[final].name + "!"), 250);
+    setTimeout(() => say(INFO[final].name + "!"), 450);
 
     const card = grid.querySelector(`.pc[data-type="${final}"]`);
     if (card) { card.classList.remove("picked"); void card.offsetWidth; card.classList.add("picked"); }
