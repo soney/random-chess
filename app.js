@@ -4,12 +4,12 @@
   // ---------- piece data ----------
   const TYPES = ["K", "Q", "R", "B", "N", "P"];
   const INFO = {
-    K: { name: "King",   color: "#e5483d", hint: "One step any way. Keep him safe!" },
-    Q: { name: "Queen",  color: "#f07a1a", hint: "Zooms any direction, as far as she likes!" },
-    R: { name: "Rook",   color: "#e0a100", hint: "Rolls straight: up, down, or side to side." },
-    B: { name: "Bishop", color: "#1fa36a", hint: "Slides along the diagonals." },
-    N: { name: "Knight", color: "#2f7de1", hint: "Hops in an L, and can jump over pieces!" },
-    P: { name: "Pawn",   color: "#8b4fe0", hint: "Marches forward (two steps on its first move)." },
+    K: { name: "King",   color: "#e5483d", deep: "#b93a31", light: "#eb7068", hint: "One step any way. Keep him safe!" },
+    Q: { name: "Queen",  color: "#f07a1a", deep: "#a65412", light: "#f07a1a", hint: "Zooms any direction, as far as she likes!" },
+    R: { name: "Rook",   color: "#e0a100", deep: "#8d6500", light: "#e0a100", hint: "Rolls straight: up, down, or side to side." },
+    B: { name: "Bishop", color: "#1fa36a", deep: "#17794e", light: "#35ac79", hint: "Slides along the diagonals." },
+    N: { name: "Knight", color: "#2f7de1", deep: "#2769bd", light: "#5d9ae8", hint: "Hops in an L, and can jump over pieces!" },
+    P: { name: "Pawn",   color: "#8b4fe0", deep: "#8049ce", light: "#ad82e9", hint: "Marches forward (two steps on its first move)." },
   };
   const ALL_IN = () => ({ K: true, Q: true, R: true, B: true, N: true, P: true });
   const img = (side, t) => `pieces/${side}${t}.svg`;
@@ -193,17 +193,26 @@
   }
 
   // ---------- rendering ----------
+  // piece color plus its accessible text shades (deep: light mode, light: dark mode)
+  function setPieceVars(el, t) {
+    el.style.setProperty("--piece-color", INFO[t].color);
+    el.style.setProperty("--piece-deep", INFO[t].deep);
+    el.style.setProperty("--piece-light", INFO[t].light);
+  }
+  const announceEl = $("#announce");
+  function announce(text) { announceEl.textContent = ""; setTimeout(() => { announceEl.textContent = text; }, 60); }
+
   function setStage(t, { name, hint } = {}) {
     stageImg.src = img(state.side, t);
     stageImg.alt = INFO[t].name;
-    stage.style.setProperty("--piece-color", INFO[t].color);
+    setPieceVars(stage, t);
     stageName.textContent = name ?? INFO[t].name;
     stageHint.textContent = hint ?? INFO[t].hint;
   }
 
   function renderSides() {
     document.querySelectorAll(".side-tab").forEach((b) =>
-      b.setAttribute("aria-selected", String(b.dataset.side === state.side)));
+      b.setAttribute("aria-pressed", String(b.dataset.side === state.side)));
   }
 
   function renderGrid() {
@@ -216,8 +225,10 @@
       card.className = "pc" + (on ? "" : " off");
       card.dataset.type = t;
       card.setAttribute("aria-pressed", String(on));
-      card.setAttribute("aria-label", `${INFO[t].name}: ${on ? "still in the game" : "all gone"}`);
+      card.setAttribute("aria-label", `${INFO[t].name}, ${on ? "still in the game" : "all gone"}`);
       card.style.setProperty("--c", INFO[t].color);
+      card.style.setProperty("--cd", INFO[t].deep);
+      card.style.setProperty("--cl", INFO[t].light);
       card.innerHTML = `
         <span class="mark" aria-hidden="true">${on ? "✓" : "✕"}</span>
         <img src="${img(state.side, t)}" alt="">
@@ -373,7 +384,7 @@
   async function revealWinner(final, slot, rushed, onImpact) {
     const k = rushed ? 0.55 : 1;
     const g = segEls[slot], token = g.querySelector(".token");
-    stage.style.setProperty("--piece-color", INFO[final].color);
+    setPieceVars(stage, final);
     stage.style.setProperty("--burst-color", INFO[final].color);
     if (reducedMotion) { setStage(final); showResting(); stage.classList.add("rays"); onImpact(); return; }
 
@@ -480,11 +491,14 @@
       stage.classList.remove("won");
       stageName.textContent = "Oops!";
       stageHint.textContent = "Turn on at least one piece below.";
+      announce("No pieces are turned on. Turn on at least one piece first.");
       return;
     }
     spinning = true;
     rushNow = false;
+    spinBtn.classList.remove("flow");
     spinBtn.classList.add("busy");
+    announce("Spinning…");
     audio(); // unlock audio inside the tap (iOS)
     try { speechSynthesis && speechSynthesis.cancel(); } catch (_) {}
 
@@ -526,7 +540,7 @@
           seg = cur;
           const tt = segs[seg];
           stageImg.src = img(state.side, tt);
-          stage.style.setProperty("--piece-color", INFO[tt].color);
+          setPieceVars(stage, tt);
           stageName.textContent = INFO[tt].name;
           sfx.tick(anim.rushed ? 1 : t);
           flickPointer();
@@ -542,6 +556,7 @@
     stage.classList.remove("spinning");
 
     await revealWinner(final, slot, rushed, () => {
+      announce(`${INFO[final].name}! ${INFO[final].hint}`);
       sfx.win();
       buzz([30, 40, 60]);
       confetti(final);
@@ -558,7 +573,16 @@
 
     spinning = false;
     spinBtn.classList.remove("busy", "rush");
+    flowRainbow();
     afterSpin();
+  }
+
+  // The rainbow on SPIN flows for a few seconds (on load and after each
+  // pick), then rests: no endless motion (WCAG 2.2.2).
+  function flowRainbow() {
+    spinBtn.classList.remove("flow");
+    void spinBtn.offsetWidth;
+    spinBtn.classList.add("flow");
   }
 
   // ---------- events ----------
@@ -685,7 +709,8 @@
       // iPhone Safari's bottom bar floats over the page; iPad Safari's
       // toolbar is at the top, so it only needs a little breathing room
       const isIPad = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      return safe + (isIOS && !standalone && !isIPad ? 64 : 18);
+      const landscape = innerWidth > innerHeight;
+      return safe + (isIOS && !standalone && !isIPad && !landscape ? 64 : 18);
     };
     let lastW = 0, lastH = Infinity, pending = false;
     function fit(force) {
@@ -696,12 +721,15 @@
       lastW = vw; lastH = vh;
       // phones: up to 300px; tablets/desktop: as big as the column allows
       const stageInner = stage.clientWidth - 32;
-      const maxW = vw < 600 ? Math.min(vw * 0.76, 300) : Math.min(stageInner * 0.86, 520);
+      const twoCol = getComputedStyle(document.querySelector(".app")).display === "grid";
+      const maxW = !twoCol && vw < 600 ? Math.min(vw * 0.76, 300) : Math.min(stageInner * 0.86, 520);
       const minW = 130;
       const cur = wrap.getBoundingClientRect().width;
-      const btn = spinBtn.getBoundingClientRect();
-      const spinBottom = btn.bottom + scrollY + 8; // + the button's 3D edge
-      const over = spinBottom + reserve() - vh;
+      // keep both the wheel area and SPIN on screen (SPIN is below the wheel
+      // on phones in portrait; beside it in landscape)
+      const spinBottom = spinBtn.getBoundingClientRect().bottom + scrollY + 8; // + 3D edge
+      const stageBottom = stage.getBoundingClientRect().bottom + scrollY;
+      const over = Math.max(spinBottom, stageBottom) + reserve() - vh;
       const size = Math.round(Math.max(minW, Math.min(maxW, cur - over)));
       wrap.style.width = size + "px";
     }

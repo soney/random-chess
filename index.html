@@ -22,18 +22,19 @@
 </head>
 <body>
   <canvas id="confetti" aria-hidden="true"></canvas>
+  <p id="announce" class="sr-only" role="status" aria-live="polite"></p>
 
   <main class="app">
     <header class="topbar">
       <h1><img src="pieces/wN.svg" alt="" class="logo"> Piece Picker</h1>
       <div class="toggles">
-        <button id="soundBtn" class="icon-btn" aria-pressed="true" title="Sound effects">🔊</button>
-        <button id="voiceBtn" class="icon-btn" aria-pressed="true" title="Say the piece name">🗣️</button>
+        <button id="soundBtn" class="icon-btn" aria-pressed="true" aria-label="Sound effects" title="Sound effects"><span aria-hidden="true">🔊</span></button>
+        <button id="voiceBtn" class="icon-btn" aria-pressed="true" aria-label="Say the piece name out loud" title="Say the piece name"><span aria-hidden="true">🗣️</span></button>
       </div>
     </header>
 
     <div class="play">
-      <section class="stage result" id="stage" aria-live="polite">
+      <section class="stage result" id="stage" aria-label="Picked piece">
         <div class="wheel-wrap">
           <div class="burst-wrap" aria-hidden="true"><div class="burst"></div></div>
           <div class="pointer" id="pointer" aria-hidden="true">
@@ -48,19 +49,19 @@
         </div>
       </section>
 
-      <button id="spinBtn" class="spin-btn">
+      <button id="spinBtn" class="spin-btn flow" aria-describedby="tipText">
         <span class="spin-label">SPIN!</span>
       </button>
 
-      <p class="tip">Piece can't move? Double-tap SPIN for a quick re-spin.</p>
+      <p class="tip" id="tipText">Piece can't move? Double-tap SPIN for a quick re-spin.</p>
 
-      <div id="history" class="history" aria-label="Recent picks"></div>
+      <div id="history" class="history" role="group" aria-label="Recent picks"></div>
     </div>
 
     <div class="panel">
-      <div class="sides" role="tablist" aria-label="Which side is spinning">
-        <button class="side-tab" role="tab" data-side="w"><img src="pieces/wK.svg" alt=""> White</button>
-        <button class="side-tab" role="tab" data-side="b"><img src="pieces/bK.svg" alt=""> Black</button>
+      <div class="sides" role="group" aria-label="Whose turn: pick White or Black">
+        <button class="side-tab" data-side="w" aria-pressed="true"><img src="pieces/wK.svg" alt=""> White</button>
+        <button class="side-tab" data-side="b" aria-pressed="false"><img src="pieces/bK.svg" alt=""> Black</button>
       </div>
 
       <div id="installBanner" class="install" hidden>
@@ -75,10 +76,10 @@
 
       <section class="tray">
         <div class="tray-head">
-          <h2>My pieces</h2>
-          <span class="tray-sub">Tap a piece when they're all gone</span>
+          <h2 id="trayTitle">My pieces</h2>
+          <span class="tray-sub" id="trayHelp">Tap a piece when they're all gone</span>
         </div>
-        <div id="grid" class="grid"></div>
+        <div id="grid" class="grid" role="group" aria-labelledby="trayTitle" aria-describedby="trayHelp"></div>
         <button id="resetBtn" class="reset-btn">↺ New game (reset both sides)</button>
       </section>
 

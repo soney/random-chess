@@ -16,6 +16,21 @@ A tiny, phone-friendly web app for playing "random piece" chess with kids: tap *
 
 Tip: on iPhone, sounds won't play while the ring/silent switch is set to silent.
 
+## Works everywhere
+
+- Phones (portrait and landscape), folding phones, iPads (portrait and landscape) and desktop browsers; the wheel resizes so the wheel and **SPIN!** are always on screen, allowing for Safari's toolbars
+- Light and dark mode follow the device setting
+
+## Accessibility
+
+Checked against WCAG 2.2 AA with axe-core plus manual contrast checks:
+
+- Text contrast of at least 4.5:1 (piece names use darker shades in light mode and lighter shades in dark mode; the rainbow SPIN button uses dark text, 6.4:1 or better)
+- Full keyboard support with visible focus rings; buttons expose their on/off state to screen readers
+- The picked piece is announced to screen readers ("Knight! Hops in an L...")
+- Respects "reduce motion"; decorative animations stop on their own within 5 seconds
+- Pinch-zoom is turned off on purpose (so little hands don't zoom the page by accident), which is the one exception to WCAG 1.4.4
+
 ## Development
 
 It's plain HTML, CSS, and JavaScript with no build step. Open `index.html` or run a local server:
