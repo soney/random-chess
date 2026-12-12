@@ -15,7 +15,9 @@
   const img = (side, t) => `pieces/${side}${t}.svg`;
 
   // preload images so the reel never flickers
-  for (const s of ["w", "b"]) for (const t of TYPES) { const i = new Image(); i.src = img(s, t); }
+  // (also used to draw piece-shaped confetti)
+  const IMGS = {};
+  for (const s of ["w", "b"]) for (const t of TYPES) { const i = new Image(); i.src = img(s, t); IMGS[s + t] = i; }
 
   // ---------- state ----------
   const STORE_KEY = "piece-picker-v1";
@@ -104,7 +106,7 @@
     cx.setTransform(d, 0, 0, d, 0, 0);
   }
   addEventListener("resize", sizeCanvas); sizeCanvas();
-  function confetti(color) {
+  function confetti(color, pieceImg) {
     const r = stage.querySelector(".disc").getBoundingClientRect();
     const ox = r.left + r.width / 2, oy = r.top + r.height / 2;
     const colors = [color, "#ffcf3d", "#6c4ef5", "#ff4f8b", "#2fc3a1", "#ffffff"];
@@ -117,6 +119,16 @@
         rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
         c: colors[(Math.random() * colors.length) | 0], life: 0,
         star: Math.random() < 0.15,
+      });
+    }
+    // a shower of the picked piece itself
+    const nPieces = n < 50 ? 8 : 26;
+    for (let i = 0; i < nPieces && pieceImg; i++) {
+      const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 8;
+      parts.push({
+        x: ox, y: oy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 6,
+        w: 26 + Math.random() * 18, rot: (Math.random() - 0.5) * 1.2, vr: (Math.random() - 0.5) * 0.18,
+        life: 0, img: pieceImg,
       });
     }
     if (!raf) raf = requestAnimationFrame(tickConfetti);
@@ -136,7 +148,8 @@
       p.life++; p.vy += 0.22; p.vx *= 0.985; p.vy *= 0.985;
       p.x += p.vx; p.y += p.vy; p.rot += p.vr;
       cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot); cx.fillStyle = p.c;
-      if (p.star) star(0, 0, p.w * 0.9);
+      if (p.img) { if (p.img.complete) cx.drawImage(p.img, -p.w / 2, -p.w / 2, p.w, p.w); }
+      else if (p.star) star(0, 0, p.w * 0.9);
       else cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.life * 0.15)) + 1);
       cx.restore();
     }
@@ -217,6 +230,8 @@
   function renderAll() { renderSides(); renderGrid(); renderHistory(); renderSettings(); }
 
   // ---------- spin ----------
+  const REPEAT_WINDOW_MS = 30000;
+  const lastSpinAt = { w: 0, b: 0 };
   let spinning = false;
   let rush = false;   // set by a second tap while spinning: hurry to the result
   let wake = null;    // resolves the current reel delay early
@@ -234,9 +249,20 @@
     audio(); // unlock audio inside the tap (iOS)
     try { speechSynthesis && speechSynthesis.cancel(); } catch (_) {}
 
-    const final = p[randInt(p.length)];
+    // A quick second spin on the same side is less likely to land on the
+    // same piece again (1/4 the usual chance), e.g. when re-spinning because
+    // the last pick couldn't move.
+    const now = Date.now();
+    const last = state.history[state.side][0];
+    const recent = last && now - lastSpinAt[state.side] < REPEAT_WINDOW_MS;
+    const weights = p.map((t) => (recent && t === last && p.length > 1 ? 1 : 4));
+    let roll = randInt(weights.reduce((a, b) => a + b, 0));
+    let fi = 0;
+    while (roll >= weights[fi]) roll -= weights[fi++];
+    const final = p[fi];
+    lastSpinAt[state.side] = now;
     const distinct = [...new Set(p)];
-    const steps = 22 + randInt(6);
+    const steps = 13 + randInt(4);
     stage.classList.remove("won");
     stage.classList.add("spinning");
     stageHint.textContent = "Spinning… (tap again to hurry)";
@@ -265,7 +291,7 @@
         if (i < steps - 3) i = steps - 4;
         await new Promise((r) => setTimeout(r, 40));
       } else {
-        await new Promise((r) => { wake = r; setTimeout(r, 45 + Math.pow(progress, 2.6) * 380); });
+        await new Promise((r) => { wake = r; setTimeout(r, 35 + Math.pow(progress, 2.6) * 250); });
         wake = null;
       }
     }
@@ -276,7 +302,7 @@
     setStage(final);
     sfx.win();
     buzz([30, 40, 60]);
-    confetti(INFO[final].color);
+    confetti(INFO[final].color, IMGS[state.side + final]);
     setTimeout(() => say(INFO[final].name + "!"), 350);
 
     const card = grid.querySelector(`.pc[data-type="${final}"]`);
