@@ -268,8 +268,8 @@
       // ease-out: fast at first, slowing down at the end
       if (rush) {
         // skip ahead to the last few flips, played quickly
-        if (i < steps - 4) i = steps - 5;
-        await new Promise((r) => setTimeout(r, 70));
+        if (i < steps - 3) i = steps - 4;
+        await new Promise((r) => setTimeout(r, 40));
       } else {
         await new Promise((r) => { wake = r; setTimeout(r, 45 + Math.pow(progress, 2.6) * 380); });
         wake = null;
