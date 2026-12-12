@@ -242,7 +242,7 @@
   }
 
   function renderIdle() {
-    stage.classList.remove("won", "spinning");
+    stage.classList.remove("won", "spinning", "rays");
     showResting();
     const last = state.history[state.side][0];
     if (last) setStage(last, { hint: "Last pick. Tap SPIN for a new one!" });
@@ -259,7 +259,10 @@
   // slices burst outward and fade away.
   const wheel = $("#wheel"), pointer = $("#pointer"), hub = $("#hub");
   const wrap = stage.querySelector(".wheel-wrap");
-  const HERO = 1.85;          // hub scale for the big result (36% -> ~67% of the wheel)
+  // The middle circle is laid out at its big "result" size and shrunk down
+  // for the wheel, so it is always drawn sharp and matches the flying piece.
+  const HERO_PCT = 66.6;            // result circle: % of the wheel's width
+  const HUB_SMALL = 36 / HERO_PCT;  // scale while the wheel is showing
   const TOKEN_DIST = 64;      // distance of the piece circles from the centre (svg units)
   let segs = [], segEls = [], rimEl = null;
   let segAngle = 360, wheelAngle = 0, tokenR = 22;
@@ -332,18 +335,18 @@
     wheelShown = false;
     hideWheel();
     stage.classList.add("result");
-    stage.classList.remove("spinning");
-    setHub(HERO, 1);
+    stage.classList.remove("spinning", "revealing");
+    setHub(1, 1);
   }
 
   // big piece shrinks into the hub; slices fan out from the middle
   async function openWheel() {
     wheelShown = true;
-    stage.classList.remove("result", "won");
+    stage.classList.remove("result", "won", "rays", "revealing");
     for (const el of [...segEls, rimEl]) { el.getAnimations().forEach((a) => a.cancel()); el.style.opacity = ""; el.style.transform = ""; }
     segEls.forEach((el) => { const tok = el.querySelector(".token"); tok.style.opacity = ""; });
-    if (reducedMotion) { setHub(1, 1); return; }
-    setHub(1, 1, 380, "cubic-bezier(.3,1.5,.5,1)");
+    if (reducedMotion) { setHub(HUB_SMALL, 1); return; }
+    setHub(HUB_SMALL, 1, 380, "cubic-bezier(.3,1.5,.5,1)");
     sfx.unfurl();
     const n = segEls.length, spread = 240;
     openAnims = [];
@@ -363,63 +366,56 @@
     openAnims = [];
   }
 
-  // winner pops, flies to the middle and grows; everything else bursts away
-  async function revealWinner(final, slot, rushed) {
-    const k = rushed ? 0.5 : 1;
+  // One continuous move: the winner pops up and swoops into the middle,
+  // growing; the other slices burst away; the rays grow out as it arrives;
+  // onImpact() (confetti, fanfare, name) fires as it hits the middle, while
+  // it is still overshooting and settling.
+  async function revealWinner(final, slot, rushed, onImpact) {
+    const k = rushed ? 0.55 : 1;
     const g = segEls[slot], token = g.querySelector(".token");
-    stage.style.setProperty("--burst-color", INFO[final].color); // rays get ready while hidden
-    if (reducedMotion) { showResting(); return; }
     stage.style.setProperty("--piece-color", INFO[final].color);
-    stageName.textContent = INFO[final].name;
-    stageHint.textContent = "Here it comes!";
+    stage.style.setProperty("--burst-color", INFO[final].color);
+    if (reducedMotion) { setStage(final); showResting(); stage.classList.add("rays"); onImpact(); return; }
 
-    // 1. the winning circle bounces on the wheel (skipped on a quick spin)
-    const rot = token.dataset.rot;
-    if (!rushed) {
-      sfx.boing();
-      const bounce = token.animate([
-        { transform: `rotate(${rot}deg) scale(1)` },
-        { transform: `rotate(${rot}deg) scale(1.4)` },
-        { transform: `rotate(${rot}deg) scale(1)` },
-      ], { duration: 240, easing: "ease-in-out" });
-      await bounce.finished.catch(() => {});
-    }
-
-    // 2. where that circle is on screen, relative to the wheel's centre
+    // where the winning circle is on screen, relative to the wheel's centre
     const W = wrap.clientWidth, u = W / 200;
     const screenDeg = (slot + 0.5) * segAngle + wheelAngle;
     const th = (screenDeg * Math.PI) / 180;
     const dx = Math.sin(th) * TOKEN_DIST * u, dy = -Math.cos(th) * TOKEN_DIST * u;
-    const heroD = W * 0.36 * HERO;
+    const heroD = (W * HERO_PCT) / 100;
     const s0 = (tokenR * 2 * u) / heroD;
-    const rot0 = ((screenDeg % 360) + 540) % 360 - 180; // spin the short way upright
+    const rot0 = ((screenDeg % 360) + 540) % 360 - 180; // turn the short way upright
 
-    // 3. a copy of the piece takes off and flies to the middle
+    // a copy of the piece (same look as the big result circle) takes over
     const fly = document.createElement("div");
     fly.className = "flyer";
     Object.assign(fly.style, { width: heroD + "px", height: heroD + "px", left: (W - heroD) / 2 + "px", top: (W - heroD) / 2 + "px" });
-    fly.style.setProperty("--piece-color", INFO[final].color);
     fly.innerHTML = `<div class="hub-face"><img src="${img(state.side, final)}" alt=""></div>`;
     wrap.appendChild(fly);
     token.style.opacity = 0;
 
-    const flyDur = 720 * k;
-    sfx.whoosh(flyDur / 1000);
-    stage.classList.add("result");          // pointer and rim ring float away
-    setHub(0.3, 0, 200 * k);                 // old hub gets out of the way
-    // swoop: curve off to the side, overshoot a little, settle
-    const px = -dy * 0.45, py = dx * 0.45;
-    const flight = fly.animate([
-      { transform: `translate(${dx}px, ${dy}px) rotate(${rot0}deg) scale(${s0})` },
-      { transform: `translate(${dx * 0.45 + px}px, ${dy * 0.45 + py}px) rotate(${rot0 * 0.35 - 14}deg) scale(${s0 + (1 - s0) * 0.6})`, offset: 0.5 },
-      { transform: `translate(0px, 0px) rotate(6deg) scale(1.1)`, offset: 0.8 },
-      { transform: `translate(0px, 0px) rotate(0deg) scale(1)` },
-    ], { duration: flyDur, easing: "cubic-bezier(.4,.1,.3,1)", fill: "forwards" });
+    const dur = 980 * k, IMPACT = 0.74;
+    stage.classList.add("result", "revealing"); // pointer, rim ring and text ease away
+    setHub(HUB_SMALL * 0.6, 0, 220 * k);
+    sfx.boing();
+    setTimeout(() => sfx.whoosh((dur * (IMPACT - 0.14)) / 1000), dur * 0.12);
 
-    // 4. the other slices burst outward, nearest to the winner first
-    const n = segEls.length, each = 420 * k, stagger = 50 * k;
+    // pop up in place -> swoop on a curve -> hit the middle -> overshoot -> settle
+    const px = -dy * 0.45, py = dx * 0.45;
+    const T = (x, y, r, sc) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${sc})`;
+    const flight = fly.animate([
+      { transform: T(dx, dy, rot0, s0), easing: "cubic-bezier(.3,1.7,.6,1)" },
+      { transform: T(dx * 1.06, dy * 1.06, rot0, s0 * 1.45), offset: 0.14, easing: "cubic-bezier(.45,0,.55,1)" },
+      { transform: T(dx * 0.45 + px, dy * 0.45 + py, rot0 * 0.35 - 14, s0 + (1 - s0) * 0.55), offset: 0.46, easing: "cubic-bezier(.25,.6,.35,1)" },
+      { transform: T(0, 0, 7, 1.1), offset: IMPACT, easing: "cubic-bezier(.4,0,.5,1)" },
+      { transform: T(0, 0, -2.5, 0.97), offset: 0.88, easing: "cubic-bezier(.4,0,.5,1)" },
+      { transform: T(0, 0, 0, 1) },
+    ], { duration: dur, fill: "forwards" });
+
+    // the other slices burst outward, nearest to the winner first
+    const n = segEls.length, each = 460 * k, stagger = 45 * k, lead = 90 * k;
     const burst = segEls.map((el, i) => {
-      if (i === slot) return el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300 * k, easing: "ease-out", fill: "forwards" });
+      if (i === slot) return el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320 * k, delay: lead, easing: "ease-out", fill: "both" });
       let d = Math.abs(i - slot); d = Math.min(d, n - d);
       const mid = ((i + 0.5) * segAngle * Math.PI) / 180;
       const ux = Math.sin(mid), uy = -Math.cos(mid);
@@ -428,20 +424,28 @@
       return el.animate([
         { transform: "translate(0px, 0px) rotate(0deg) scale(1)", opacity: 1 },
         { transform: `translate(${ux * 80 * u}px, ${uy * 80 * u}px) rotate(${spin}deg) scale(.4)`, opacity: 0 },
-      ], { duration: each, delay: d * stagger, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" });
+      ], { duration: each, delay: lead + d * stagger, easing: "cubic-bezier(.3,.6,.3,1)", fill: "both" });
     });
     burst.push(rimEl.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.2)" }],
-      { duration: 450 * k, easing: "ease-out", fill: "forwards" }));
+      { duration: 480 * k, delay: lead, easing: "ease-out", fill: "both" }));
+
+    // rays start growing out just before the piece arrives; then impact
+    setTimeout(() => stage.classList.add("rays"), dur * (IMPACT - 0.2));
+    setTimeout(() => {
+      setStage(final);
+      stage.classList.remove("revealing");
+      stage.classList.add("won");
+      onImpact();
+    }, dur * IMPACT);
 
     try { await flight.finished; } catch (_) {}
     await Promise.all(burst.map((a) => a.finished.catch(() => {})));
     segEls.forEach((el) => { el.style.transformOrigin = ""; });
 
-    // 5. hand over from the flying copy to the big hub
+    // hand over from the flying copy to the big circle (they look identical)
     wheelShown = false;
     hideWheel();
-    setStage(final);
-    setHub(HERO, 1);
+    setHub(1, 1);
     fly.remove();
   }
 
@@ -452,7 +456,7 @@
   let spinning = false;
   let anim = null;      // { from, to, start, dur } for the running spin
   let rushNow = false;  // quick spin requested: skip the wheel's opening too
-  const easeOutSpin = (t) => 1 - Math.pow(1 - t, 3.2);
+  const easeOutSpin = (t) => 1 - Math.pow(1 - t, 2.8);
 
   function hurry() {
     // second tap while spinning = quick spin: finish the same spin fast
@@ -536,14 +540,12 @@
     await opening;
     stage.classList.remove("spinning");
 
-    await revealWinner(final, slot, rushed);
-
-    void stage.offsetWidth;
-    stage.classList.add("won");
-    sfx.win();
-    buzz([30, 40, 60]);
-    confetti(final);
-    setTimeout(() => say(INFO[final].name + "!"), 450);
+    await revealWinner(final, slot, rushed, () => {
+      sfx.win();
+      buzz([30, 40, 60]);
+      confetti(final);
+      setTimeout(() => say(INFO[final].name + "!"), 350);
+    });
 
     const card = grid.querySelector(`.pc[data-type="${final}"]`);
     if (card) { card.classList.remove("picked"); void card.offsetWidth; card.classList.add("picked"); }
