@@ -160,7 +160,7 @@
   }
   function pool() {
     const h = state.have[state.side];
-    return TYPES.filter((t) => t === "K" || h[t]);
+    return TYPES.filter((t) => h[t]);
   }
 
   // ---------- rendering ----------
@@ -181,16 +181,16 @@
     const h = state.have[state.side];
     grid.innerHTML = "";
     for (const t of TYPES) {
-      const on = t === "K" || h[t];
+      const on = !!h[t];
       const card = document.createElement("button");
       card.type = "button";
-      card.className = "pc" + (on ? "" : " off") + (t === "K" ? " locked" : "");
+      card.className = "pc" + (on ? "" : " off");
       card.dataset.type = t;
       card.setAttribute("aria-pressed", String(on));
       card.setAttribute("aria-label", `${INFO[t].name}: ${on ? "still in the game" : "all gone"}`);
       card.style.setProperty("--c", INFO[t].color);
       card.innerHTML = `
-        <span class="mark" aria-hidden="true">${t === "K" ? "🔒" : on ? "✓" : "✕"}</span>
+        <span class="mark" aria-hidden="true">${on ? "✓" : "✕"}</span>
         <img src="${img(state.side, t)}" alt="">
         <span class="pc-name">${INFO[t].name}</span>`;
       grid.appendChild(card);
@@ -234,7 +234,13 @@
       return;
     }
     const p = pool();
-    if (!p.length) { sfx.nope(); return; }
+    if (!p.length) {
+      sfx.nope();
+      stage.classList.remove("won");
+      stageName.textContent = "Oops!";
+      stageHint.textContent = "Turn on at least one piece below.";
+      return;
+    }
     spinning = true;
     rush = false;
     spinBtn.classList.add("busy");
@@ -317,7 +323,6 @@
     const card0 = e.target.closest(".pc");
     if (!card0 || spinning) return;
     const t = card0.dataset.type;
-    if (t === "K") { sfx.nope(); card0.classList.remove("bump"); void card0.offsetWidth; card0.classList.add("bump"); return; }
     const h = state.have[state.side];
     h[t] = !h[t];
     h[t] ? sfx.up() : sfx.down();

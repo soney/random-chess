@@ -297,7 +297,6 @@ img { -webkit-user-drag: none; user-select: none; }
   font-size: .95rem;
   display: grid; place-items: center;
 }
-.pc.locked .mark { background: transparent; font-size: .85rem; }
 .pc.off {
   border-color: #d8d2c6;
   border-style: dashed;
