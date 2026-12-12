@@ -57,7 +57,15 @@
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+html {
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+  /* never scroll or pan sideways */
+  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  max-width: 100%;
+}
 
 body {
   margin: 0;
@@ -72,6 +80,11 @@ body {
   min-height: 100vh;
   -webkit-tap-highlight-color: transparent;
   overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  touch-action: pan-y;
+  max-width: 100%;
+  position: relative;
 }
 
 button {
@@ -87,6 +100,7 @@ img { -webkit-user-drag: none; user-select: none; }
 
 #confetti {
   position: fixed;
+  max-width: 100vw;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -171,6 +185,7 @@ img { -webkit-user-drag: none; user-select: none; }
   align-items: center;
   overflow: hidden;
   isolation: isolate;
+  contain: paint;
 }
 .burst {
   position: absolute;

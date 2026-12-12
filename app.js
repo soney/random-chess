@@ -4,12 +4,12 @@
   // ---------- piece data ----------
   const TYPES = ["K", "Q", "R", "B", "N", "P"];
   const INFO = {
-    K: { name: "King",   color: "#e0a100", hint: "One step any way. Keep him safe!" },
-    Q: { name: "Queen",  color: "#d63fa0", hint: "Zooms any direction, as far as she likes!" },
-    R: { name: "Rook",   color: "#e5533d", hint: "Rolls straight: up, down, or side to side." },
+    K: { name: "King",   color: "#e5483d", hint: "One step any way. Keep him safe!" },
+    Q: { name: "Queen",  color: "#f07a1a", hint: "Zooms any direction, as far as she likes!" },
+    R: { name: "Rook",   color: "#e0a100", hint: "Rolls straight: up, down, or side to side." },
     B: { name: "Bishop", color: "#1fa36a", hint: "Slides along the diagonals." },
     N: { name: "Knight", color: "#2f7de1", hint: "Hops in an L, and can jump over pieces!" },
-    P: { name: "Pawn",   color: "#f07a1a", hint: "Marches forward (two steps on its first move)." },
+    P: { name: "Pawn",   color: "#8b4fe0", hint: "Marches forward (two steps on its first move)." },
   };
   const ALL_IN = () => ({ K: true, Q: true, R: true, B: true, N: true, P: true });
   const img = (side, t) => `pieces/${side}${t}.svg`;
