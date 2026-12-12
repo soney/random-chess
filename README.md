@@ -11,7 +11,7 @@ A tiny, phone-friendly web app for playing "random piece" chess with kids: tap *
 - Every kind of piece you still have gets the same chance
 - Double-tap **SPIN!** for a quick re-spin when the picked piece can't move
 - Recent picks, a kid-friendly hint about how each piece moves, and everything is remembered on your phone between visits
-- Add it to your home screen for a full-screen, app-like experience
+- Add it to your Home Screen: it opens full screen like an app and works offline. The page shows how (on iPhone: Share, then Add to Home Screen; on Android: an Add button)
 
 Tip: on iPhone, sounds won't play while the ring/silent switch is set to silent.
 

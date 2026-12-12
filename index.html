@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Piece Picker">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="icon" type="image/svg+xml" href="pieces/wN.svg">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -28,6 +29,16 @@
         <button id="voiceBtn" class="icon-btn" aria-pressed="true" title="Say the piece name">🗣️</button>
       </div>
     </header>
+
+    <div id="installBanner" class="install" hidden>
+      <img src="icons/icon-180.png" alt="" class="install-icon">
+      <div class="install-text">
+        <strong>Add to your Home Screen</strong>
+        <span id="installSteps">Opens full screen and works without internet.</span>
+      </div>
+      <button id="installBtn" class="install-btn" hidden>Add</button>
+      <button id="installClose" class="install-close" aria-label="Hide">✕</button>
+    </div>
 
     <div class="sides" role="tablist" aria-label="Which side is spinning">
       <button class="side-tab" role="tab" data-side="w"><img src="pieces/wK.svg" alt=""> White</button>
@@ -63,7 +74,8 @@
     </section>
 
     <footer>
-      Piece art by Colin M.L. Burnett (CC BY-SA 3.0).
+      <button id="installLink" class="link-btn" hidden>📲 Add to Home Screen</button>
+      <div>Piece art by Colin M.L. Burnett (CC BY-SA 3.0).</div>
     </footer>
   </main>
 
