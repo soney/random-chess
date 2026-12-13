@@ -690,6 +690,17 @@
     if (isIOS && !dismissed) show();
   })();
 
+  // bottom of the last real content on the page (its bottom padding is just air)
+  function contentBottom() {
+    let bottom = 0;
+    for (const el of document.querySelectorAll(".app > *, .play > *, .panel > *")) {
+      if (el.matches(".play, .panel") && getComputedStyle(el).display === "contents") continue;
+      const r = el.getBoundingClientRect();
+      if (r.height) bottom = Math.max(bottom, r.bottom + scrollY);
+    }
+    return bottom;
+  }
+
   // ---------- fit the screen: SPIN always visible without scrolling ----------
   // Safari's toolbars cover part of the screen (on newer iPhones the bottom
   // bar floats over the page), so measure what's really visible and size the
@@ -733,6 +744,13 @@
       const over = Math.max(spinBottom, stageBottom) + reserve() - vh;
       const size = Math.round(Math.max(minW, Math.min(maxW, cur - over)));
       wrap.style.width = size + "px";
+      // if only a little of the page is below the screen, shrink the wheel a
+      // bit more so the whole page fits and nothing needs scrolling
+      const spill = contentBottom() + 12 - vh;
+      if (spill > 0 && size - spill >= Math.max(minW, maxW * 0.5)) {
+        wrap.style.width = Math.round(size - spill) + "px";
+        if (contentBottom() + 12 - vh > 1) wrap.style.width = size + "px"; // didn't help (other column)
+      }
     }
     const refit = () => requestAnimationFrame(() => fit(false));
     addEventListener("resize", refit);
@@ -742,6 +760,31 @@
     // fit now, and again once the rounded font has loaded (it changes heights)
     requestAnimationFrame(() => fit(true));
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fit(true));
+  })();
+
+  // ---------- no scrolling when everything already fits ----------
+  // If the whole app is on screen, lock the page so it can't be dragged or
+  // rubber-banded (especially as a Home Screen app). Rechecked whenever the
+  // layout or the screen changes; if content ever doesn't fit, it scrolls.
+  (() => {
+    const root = document.documentElement, app = document.querySelector(".app");
+    let locked = false;
+    function check() {
+      const vh = Math.min(window.visualViewport ? visualViewport.height : innerHeight, innerHeight);
+      const fits = contentBottom() <= vh + 1;
+      if (fits !== locked) {
+        locked = fits;
+        root.classList.toggle("fits", fits);
+        if (fits) scrollTo(0, 0);
+      }
+    }
+    const recheck = () => requestAnimationFrame(check);
+    new ResizeObserver(recheck).observe(app);
+    addEventListener("resize", recheck);
+    window.visualViewport && visualViewport.addEventListener("resize", recheck);
+    // older iOS ignores overflow:hidden for touch drags: block them while locked
+    document.addEventListener("touchmove", (e) => { if (locked && e.cancelable) e.preventDefault(); }, { passive: false });
+    recheck();
   })();
 
   renderAll();

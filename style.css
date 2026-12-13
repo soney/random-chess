@@ -99,6 +99,14 @@ button {
   user-select: none;
 }
 
+/* everything fits on screen: no scrolling and no rubber-band bounce */
+html.fits, html.fits body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html.fits body { height: 100%; min-height: 0; }
+html.fits { height: 100%; }
+
 img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 #confetti {
@@ -604,8 +612,9 @@ footer { order: 8; }
   .icon-btn { width: 48px; height: 48px; font-size: 1.4rem; }
   .side-tab { padding: 8px 10px; }
   .side-tab img { width: 32px; height: 32px; }
-  .pc { min-height: 132px; }
-  .pc img { width: 76px; height: 76px; }
+  .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .pc { min-height: 118px; }
+  .pc img { width: 62px; height: 62px; }
   .history img { width: 46px; height: 46px; }
 }
 
@@ -621,9 +630,17 @@ footer { order: 8; }
   }
   .topbar { grid-column: 1 / -1; }
   .play, .panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  .grid { gap: 12px; }
-  .pc { min-height: 150px; }
-  .pc img { width: 84px; height: 84px; }
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  /* tiles shrink on shorter screens so the right column fits too */
+  .pc { min-height: clamp(104px, 17vh, 150px); }
+  .pc img { width: clamp(54px, 10vh, 84px); height: clamp(54px, 10vh, 84px); }
+  /* left: wheel + SPIN; right: sides, pieces, recent picks, tip */
+  .panel > .sides { order: 1; }
+  .panel > .tray { order: 2; }
+  .panel > .history { order: 3; }
+  .panel > .tip { order: 4; margin-top: -4px; }
+  .panel > .install { order: 5; }
+  .panel > footer { order: 6; }
 }
 
 /* very narrow screens (folding phones' outer screens, ~280-340px) */
