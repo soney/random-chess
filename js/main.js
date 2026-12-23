@@ -1,7 +1,7 @@
 // Piece Picker: ties the buttons, the saved state and the wheel together.
 import { $ } from "./env.js";
 import { TYPES, INFO, img, setPieceVars } from "./pieces.js";
-import { state, save, pool, lastPick, addPick, newGame } from "./state.js";
+import { state, save, pool, lastPick, opener, addPick, newGame } from "./state.js";
 import { sfx, say, buzz, wakeAudio, stopSounds, stopVoice } from "./audio.js";
 import { randInt } from "./random.js";
 import { confetti, prepareConfetti } from "./confetti.js";
@@ -72,8 +72,8 @@ function renderSettings() {
 function renderIdle() {
   showResting();
   const last = lastPick();
-  if (state.history[state.side].length === 1) setStage(last, { hint: "Your first move! Then tap SPIN." });
-  else if (last) setStage(last, { hint: "Last pick. Tap SPIN for a new one!" });
+  if (last) setStage(last, { hint: "Last pick. Tap SPIN for a new one!" });
+  else if (opener()) setStage(opener(), { hint: "Your first move! Then tap SPIN." });
   else setStage("N", { name: "Ready?", hint: "Tap SPIN to pick a piece!" });
 }
 
@@ -204,7 +204,7 @@ $("#resetBtn").addEventListener("click", () => {
   newGame();
   sfx.up();
   renderAll();
-  announce(`New game. First move: ${INFO[lastPick()].name}.`);
+  announce(`New game. First move: ${INFO[opener()].name}.`);
 });
 
 renderAll();
