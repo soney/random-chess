@@ -4,7 +4,7 @@ import { TYPES, INFO, img, setPieceVars } from "./pieces.js";
 import { state, save, pool, lastPick, addPick, newGame } from "./state.js";
 import { sfx, say, buzz, wakeAudio, stopSounds, stopVoice } from "./audio.js";
 import { randInt } from "./random.js";
-import { confetti } from "./confetti.js";
+import { confetti, prepareConfetti } from "./confetti.js";
 import { stage, stageImg, setStage, setText } from "./stage.js";
 import { hub, buildWheel, showResting, openWheel, turnTo, revealWinner, hurry } from "./wheel.js";
 import { initScreen, holdFit, releaseFit } from "./screen.js";
@@ -72,7 +72,8 @@ function renderSettings() {
 function renderIdle() {
   showResting();
   const last = lastPick();
-  if (last) setStage(last, { hint: "Last pick. Tap SPIN for a new one!" });
+  if (state.history[state.side].length === 1) setStage(last, { hint: "Your first move! Then tap SPIN." });
+  else if (last) setStage(last, { hint: "Last pick. Tap SPIN for a new one!" });
   else setStage("N", { name: "Ready?", hint: "Tap SPIN to pick a piece!" });
 }
 
@@ -107,7 +108,7 @@ function celebrate(t) {
   announce(`${INFO[t].name}! ${INFO[t].hint}`);
   sfx.win();
   buzz([30, 40, 60]);
-  confetti(t, hub, stageImg);
+  confetti(t, hub);
   setTimeout(() => say(INFO[t].name), 350);
 }
 
@@ -132,6 +133,7 @@ async function spin() {
 
   try {
     const final = choosePiece(kinds);
+    prepareConfetti(final);
     buildWheel();
     stage.classList.add("spinning");
     setText({ hint: "Spinning… (tap again to hurry)" });
@@ -202,6 +204,7 @@ $("#resetBtn").addEventListener("click", () => {
   newGame();
   sfx.up();
   renderAll();
+  announce(`New game. First move: ${INFO[lastPick()].name}.`);
 });
 
 renderAll();

@@ -122,6 +122,7 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; -we
   pointer-events: none;
   z-index: 50;
 }
+#confetti[hidden] { display: none; }
 
 .app {
   max-width: 520px;
@@ -253,12 +254,17 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; -we
 .burst {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
   background: repeating-conic-gradient(from 0deg, var(--burst-color, var(--piece-color)) 0deg 10deg, transparent 10deg 20deg);
   opacity: .22;
   will-change: transform;
-  -webkit-mask-image: radial-gradient(circle, #000 15%, transparent 62%);
-          mask-image: radial-gradient(circle, #000 15%, transparent 62%);
+}
+/* fades the rays out toward the edge. (A still layer in the card's color on
+   top; a mask on the turning rays would have to be redone every frame.) */
+.burst-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, transparent 15%, var(--card) 62%);
 }
 @keyframes rays { from { transform: rotate(-40deg); } to { transform: rotate(140deg); } }
 
@@ -309,10 +315,9 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; -we
   margin-left: -5.65%;
   z-index: 2;
   transform-origin: 50% 20%;
-  filter: drop-shadow(0 3px 0 rgba(0,0,0,.25));
   transition: translate .45s cubic-bezier(.3,1.6,.5,1) .12s, opacity .2s ease .12s;
 }
-.pointer svg { display: block; width: 100%; height: 100%; }
+.pointer svg { display: block; overflow: visible; width: 100%; height: 100%; }
 .stage.resting .pointer { translate: 0 -46px; opacity: 0; transition: translate .35s ease-in, opacity .25s ease; }
 .stage.resting .wheel-wrap::before { opacity: 0; transform: scale(.45); transition: opacity .3s ease, transform .4s ease-in; }
 
@@ -334,12 +339,10 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; -we
   box-shadow: 0 7px 0 rgba(0,0,0,.2);
   display: grid;
   place-items: center;
-  transition: border-color .12s;
 }
 .hub-face img {
   width: 80%;
   height: 80%;
-  filter: drop-shadow(0 4px 3px rgba(0,0,0,.18));
 }
 /* the winning piece while it flies from the wheel to the middle */
 .flyer {

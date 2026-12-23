@@ -1,5 +1,6 @@
 // Everything remembered between visits.
 import { TYPES } from "./pieces.js";
+import { randInt } from "./random.js";
 
 const STORE_KEY = "piece-picker-v1";
 const HISTORY_MAX = 10;
@@ -32,6 +33,16 @@ function load() {
 }
 
 export const state = restore(load());
+
+// Each side starts the game with a knight or a pawn already picked: the only
+// pieces that can move first.
+function pickOpeners() {
+  for (const side of ["w", "b"]) {
+    const kinds = ["N", "P"].filter((t) => state.have[side][t]);
+    if (!state.history[side].length && kinds.length) state.history[side] = [kinds[randInt(kinds.length)]];
+  }
+  save();
+}
 export function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* storage unavailable */ }
 }
@@ -48,5 +59,7 @@ export function addPick(t) {
 export function newGame() {
   state.have = { w: allIn(), b: allIn() };
   state.history = { w: [], b: [] };
-  save();
+  pickOpeners();
 }
+
+pickOpeners(); // first ever visit

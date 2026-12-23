@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="confetti" aria-hidden="true"></canvas>
+  <canvas id="confetti" aria-hidden="true" hidden></canvas>
   <p id="announce" class="sr-only" role="status" aria-live="polite"></p>
 
   <main class="app">
@@ -36,7 +36,7 @@
         <div class="wheel-wrap">
           <div class="burst-wrap" aria-hidden="true"><div class="burst"></div></div>
           <div class="pointer" id="pointer" aria-hidden="true">
-            <svg viewBox="0 0 34 42"><path d="M17 41 L3 10 A15 15 0 1 1 31 10 Z" fill="#ffcf3d" stroke="#2b2150" stroke-width="3" stroke-linejoin="round"/><circle cx="17" cy="13" r="5" fill="#fff"/></svg>
+            <svg viewBox="0 0 34 42"><path d="M17 44 L3 13 A15 15 0 1 1 31 13 Z" fill-opacity=".25"/><path d="M17 41 L3 10 A15 15 0 1 1 31 10 Z" fill="#ffcf3d" stroke="#2b2150" stroke-width="3" stroke-linejoin="round"/><circle cx="17" cy="13" r="5" fill="#fff"/></svg>
           </div>
           <div class="wheel" id="wheel" aria-hidden="true"></div>
           <div class="hub" id="hub"><div class="hub-face"><img id="stageImg" src="pieces/wN.svg" alt=""></div></div>
