@@ -15,9 +15,7 @@
   <link rel="icon" type="image/svg+xml" href="pieces/wN.svg">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -34,7 +32,7 @@
     </header>
 
     <div class="play">
-      <section class="stage result" id="stage" aria-label="Picked piece">
+      <section class="stage resting" id="stage" aria-label="Picked piece">
         <div class="wheel-wrap">
           <div class="burst-wrap" aria-hidden="true"><div class="burst"></div></div>
           <div class="pointer" id="pointer" aria-hidden="true">
@@ -43,7 +41,7 @@
           <div class="wheel" id="wheel" aria-hidden="true"></div>
           <div class="hub" id="hub"><div class="hub-face"><img id="stageImg" src="pieces/wN.svg" alt=""></div></div>
         </div>
-        <div class="result">
+        <div class="caption">
           <div id="stageName" class="name">Ready?</div>
           <div id="stageHint" class="hint">Tap SPIN to pick a piece!</div>
         </div>
@@ -89,6 +87,6 @@
 
   </main>
 
-  <script src="app.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

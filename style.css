@@ -1,3 +1,10 @@
+@font-face {
+  font-family: "Fredoka";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("fonts/fredoka-latin.woff2") format("woff2");
+}
+
 :root {
   --bg: #fff7e8;
   --bg-sq: #ffefd2;
@@ -7,9 +14,6 @@
   --line: #eadfc9;
   --brand: #6c4ef5;
   --brand-dark: #4b32c9;
-  --spin-a: #ff7a59;
-  --spin-b: #ff4f8b;
-  --accent: #ffcf3d;
   --piece-color: #6c4ef5;
   --radius: 22px;
   --shadow: 0 6px 0 rgba(43, 33, 80, 0.12);
@@ -177,7 +181,7 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; -we
   top: 5px; bottom: 5px; left: 5px;
   width: calc(50% - 8px);
   border-radius: 13px;
-  background: var(--sel, #6c4ef5);
+  background: #6c4ef5;
   box-shadow: 0 3px 0 #3a2a9a, inset 0 0 0 2px rgba(255,255,255,.35);
   transition: transform .32s cubic-bezier(.3,1.4,.5,1);
   z-index: -1;
@@ -279,7 +283,7 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; -we
   inset: 0;
   border-radius: 50%;
   box-shadow: 0 8px 0 var(--depth), 0 0 0 6px var(--card), 0 0 0 9px var(--piece-color);
-  transition: box-shadow .2s;
+  transition: opacity .3s ease .1s, transform .55s cubic-bezier(.3,1.25,.5,1) .05s;
 }
 .wheel .slice, .wheel .rim {
   position: absolute;
@@ -309,9 +313,8 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; -we
   transition: translate .45s cubic-bezier(.3,1.6,.5,1) .12s, opacity .2s ease .12s;
 }
 .pointer svg { display: block; width: 100%; height: 100%; }
-.stage.result .pointer { translate: 0 -46px; opacity: 0; transition: translate .35s ease-in, opacity .25s ease; }
-.wheel-wrap::before { transition: opacity .3s ease .1s, transform .55s cubic-bezier(.3,1.25,.5,1) .05s; }
-.stage.result .wheel-wrap::before { opacity: 0; transform: scale(.45); transition: opacity .3s ease, transform .4s ease-in; }
+.stage.resting .pointer { translate: 0 -46px; opacity: 0; transition: translate .35s ease-in, opacity .25s ease; }
+.stage.resting .wheel-wrap::before { opacity: 0; transform: scale(.45); transition: opacity .3s ease, transform .4s ease-in; }
 
 /* the middle circle: small hub while spinning, big result when resting */
 .hub {
@@ -322,7 +325,7 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; -we
   z-index: 1;
   transform-origin: 50% 50%;
 }
-.hub-face, .flyer .hub-face {
+.hub-face {
   width: 100%;
   height: 100%;
   border-radius: 50%;
@@ -347,8 +350,8 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; -we
 .stage.won .hub-face img { animation: hop 1.3s ease-in-out .9s 3; } /* a few hops, then still */
 
 /* text eases out while the piece flies, then pops back with the result */
-.result { transition: opacity .18s ease; }
-.stage.revealing .result { opacity: 0; }
+.caption { transition: opacity .18s ease; }
+.stage.revealing .caption { opacity: 0; }
 .stage.won .hint { animation: fadeup .45s ease-out .1s both; }
 @keyframes fadeup { from { opacity: 0; transform: translateY(6px); } }
 @keyframes hop {
@@ -357,7 +360,7 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; -we
   60% { transform: translateY(0) rotate(4deg); }
 }
 
-.result { text-align: center; margin-top: 12px; min-height: 4.2em; }
+.caption { text-align: center; margin-top: 12px; min-height: 4.2em; }
 .name {
   font-size: 2.1rem;
   font-weight: 700;
@@ -456,7 +459,7 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; -we
   gap: 8px;
 }
 .pc {
-  --c: var(--brand);
+  --c: var(--piece-color);
   position: relative;
   border: 3px solid var(--c);
   background: color-mix(in srgb, var(--c) 14%, var(--tile-mix));
@@ -478,7 +481,7 @@ img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; -we
   top: 6px; right: 6px;
   width: 26px; height: 26px;
   border-radius: 50%;
-  background: var(--cd, var(--c));
+  background: var(--piece-deep);
   color: #fff;
   font-weight: 700;
   font-size: .95rem;
@@ -696,7 +699,7 @@ footer { order: 8; }
   .tray { order: 5; }
   .install { order: 6; }
   footer { order: 7; }
-  .result { margin-top: 6px; min-height: 3.3em; }
+  .caption { margin-top: 6px; min-height: 3.3em; }
   .name { font-size: 1.6rem; }
   .hint { font-size: .9rem; }
   .topbar h1 { font-size: 1.25rem; }
